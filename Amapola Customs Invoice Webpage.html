@@ -157,6 +157,9 @@
   .annexfig{margin:0;border:1px solid #bbb;border-radius:6px;overflow:hidden;background:#fff}
   .annexfig img{width:100%;height:auto;display:block;max-height:300px;object-fit:contain;background:#fafbfc}
   .annexfig figcaption{font-size:10.5px;padding:5px 7px;color:#333;border-top:1px solid #ccc}
+  .annexserials{margin-top:11px;border:1px solid #bbb;border-radius:6px;padding:8px 10px;font-size:10.5px;line-height:1.5;background:#fafbfc}
+  .annexserials .snlist{margin-top:4px;font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#222;word-break:break-word}
+  @media print{.annexserials{break-inside:avoid}}
   /* --- Brazil extra customs fields --- */
   #brBox{border:1px dashed #c9a; background:#fbf7fb; border-radius:8px; padding:11px; margin-top:10px; display:none}
   #brBox.show{display:block}
@@ -430,14 +433,16 @@ const SEED_PARTS={
   "10839F":{mfr:"Pratt & Whitney Canada",origin:"Canada",city:"Longueuil, Québec, Canada",hs:"8409.10",note:"Fuel Heater — PW100 engines (OEM P&WC 3120075-02). Canadian origin — NOT US-origin."},
   "10839BEF":{mfr:"Pratt & Whitney Canada",origin:"Canada",city:"Longueuil, Québec, Canada",hs:"8409.10",note:"Fuel Heater (BEF variant) — PW100 engines. Canadian origin — NOT US-origin."},
   "066-50001-3404":{mfr:"Honeywell International (Honeywell Aerospace)",origin:"United States",city:"Glendale, AZ, USA",hs:"9014.20",note:"IVA-81A TA/VSI — vertical-speed / TCAS display"},
-  "071-1319-00":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"8807.30",note:"Weather radar transceiver (ATA 34-41) — Rockwell Collins / Collins Aerospace. US-origin; verify exact P/N before signing the CBP 3311."}
+  "071-1319-00":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"8807.30",note:"Weather radar transceiver (ATA 34-41) — Rockwell Collins / Collins Aerospace. US-origin; verify exact P/N before signing the CBP 3311."},
+  "3115601-01":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HPT (high-pressure turbine) disc blade — PW100/PW125 turboprop engine (ATA 72-50). AMICOS vendor JZ0018 = Pratt & Whitney Component Solutions (USA, Muskegon MI). HS 8411.91 = parts of turbopropellers (engine part — NOT airframe 8807.30); Brazil NCM likely 8411.91.00. VERIFY country of manufacture against the part's EASA Form 1 / FAA 8130-3 / CoC — engine OEM is P&W Canada, confirm US vs CA origin before signing."}
 };
 // part-number family rules (prefix match) — used when the exact P/N isn't listed
 const SEED_PREFIX={
   "066-50001":{mfr:"Honeywell International (Honeywell Aerospace)",origin:"United States",city:"Glendale, AZ, USA",hs:"9014.20",note:"Honeywell IVA-81A TA/VSI vertical-speed / TCAS display family"},
   "066-":{mfr:"Honeywell International (Honeywell Aerospace)",origin:"United States",city:"Phoenix, AZ, USA",hs:"",note:"Honeywell / Bendix avionics (066- series) — US origin (verify exact model)"},
   "071-":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"",note:"Rockwell Collins / Collins Aerospace avionics (071- CPN series) — US origin (verify exact model)"},
-  "622-":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"",note:"Rockwell Collins / Collins Aerospace avionics (622- CPN series) — US origin (verify exact model)"}
+  "622-":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"",note:"Rockwell Collins / Collins Aerospace avionics (622- CPN series) — US origin (verify exact model)"},
+  "3115601-":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HPT disc blade dash-variant — PW100/PW125 turboprop (ATA 72-50). Verify country of manufacture against the CoC / 8130-3 before signing."}
 };
 
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -815,12 +820,28 @@ async function amFetchPhotos(){
 function photoAnnex(){
   const ph=AM_PHOTOS.filter(p=>p.dataUrl);
   if(!ph.length) return '';
+  // Cross-reference the photo(s) to the serialized units on the order. AMICOS often attaches
+  // ONE order-level photo that shows the WHOLE lot (every unit individually tagged in the
+  // picture) rather than one photo per serial — so a non-serial photo on a multi-unit order
+  // documents all of them, and we say so + list the serials the broker must match to the tags.
+  const serials=[...new Set(getItems().map(i=>(i.sn||'').trim()).filter(Boolean))];
+  const nUnits=serials.length;
+  const coversLot = ph.some(p=>!p.serial_no) && nUnits>1;
+  const cap=p=>{
+    if(p.serial_no) return '<b>'+esc(p.filename)+'</b><br>S/N '+esc(p.serial_no)+(p.description?('<br>'+esc(p.description)):'');
+    if(nUnits>1)    return '<b>'+esc(p.filename)+'</b><br>Component &amp; packing evidence — documents all '+nUnits+' serialized units on this order'+(p.description?(' · '+esc(p.description)):'');
+    return '<b>'+esc(p.filename)+'</b>'+(p.description?('<br>'+esc(p.description)):'');
+  };
+  const lotNote = coversLot
+    ? '<div class="annexserials"><b>'+nUnits+' serial numbers packed in this shipment</b> — each unit is individually tagged in the attached photo(s); match every tag to the Customs Invoice line items:<div class="snlist">'+serials.map(esc).join(' &nbsp;·&nbsp; ')+'</div></div>'
+    : '';
   return `<div class="doc" data-doc="Photo Annex">
     <div class="docdate">${fmtDate($('invDate').value)}</div>
     <img class="dlogo" src="${LOGO}">
     <h2 class="title">PHOTO ANNEX — COMPONENT &amp; PACKING EVIDENCE</h2>
-    <div class="meta">${refDisp()||'&mdash;'}${$('toCompany').value?(' &nbsp;·&nbsp; '+esc($('toCompany').value)):''} &nbsp;·&nbsp; Destination: ${esc($('country').value)||'&mdash;'} &nbsp;·&nbsp; ${ph.length} photo(s) from AMICOS</div>
-    <div class="annexgrid">${ph.map(p=>`<figure class="annexfig"><img src="${p.dataUrl}"><figcaption><b>${esc(p.filename)}</b>${p.serial_no?('<br>S/N '+esc(p.serial_no)):''}${p.description?('<br>'+esc(p.description)):''}</figcaption></figure>`).join('')}</div>
+    <div class="meta">${refDisp()||'&mdash;'}${$('toCompany').value?(' &nbsp;·&nbsp; '+esc($('toCompany').value)):''} &nbsp;·&nbsp; Destination: ${esc($('country').value)||'&mdash;'} &nbsp;·&nbsp; ${ph.length} photo(s) from AMICOS${coversLot?(' &nbsp;·&nbsp; '+nUnits+' serialized units'):''}</div>
+    <div class="annexgrid">${ph.map(p=>`<figure class="annexfig"><img src="${p.dataUrl}"><figcaption>${cap(p)}</figcaption></figure>`).join('')}</div>
+    ${lotNote}
     <div class="note">Photographs retrieved from the AMICOS order record for component identification and condition evidence.</div>
   </div>`;
 }
