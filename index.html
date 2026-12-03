@@ -434,7 +434,11 @@ const SEED_PARTS={
   "10839BEF":{mfr:"Pratt & Whitney Canada",origin:"Canada",city:"Longueuil, Québec, Canada",hs:"8409.10",note:"Fuel Heater (BEF variant) — PW100 engines. Canadian origin — NOT US-origin."},
   "066-50001-3404":{mfr:"Honeywell International (Honeywell Aerospace)",origin:"United States",city:"Glendale, AZ, USA",hs:"9014.20",note:"IVA-81A TA/VSI — vertical-speed / TCAS display"},
   "071-1319-00":{mfr:"Rockwell Collins (Collins Aerospace)",origin:"United States",city:"Cedar Rapids, IA, USA",hs:"8807.30",note:"Weather radar transceiver (ATA 34-41) — Rockwell Collins / Collins Aerospace. US-origin; verify exact P/N before signing the CBP 3311."},
-  "3115601-01":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HPT (high-pressure turbine) disc blade — PW100/PW125 turboprop engine (ATA 72-50). AMICOS vendor JZ0018 = Pratt & Whitney Component Solutions (USA, Muskegon MI). HS 8411.91 = parts of turbopropellers (engine part — NOT airframe 8807.30); Brazil NCM likely 8411.91.00. VERIFY country of manufacture against the part's EASA Form 1 / FAA 8130-3 / CoC — engine OEM is P&W Canada, confirm US vs CA origin before signing."}
+  "3115601-01":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HPT (high-pressure turbine) disc blade — PW100/PW125 turboprop engine (ATA 72-50). AMICOS vendor JZ0018 = Pratt & Whitney Component Solutions (USA, Muskegon MI). HS 8411.91 = parts of turbopropellers (engine part — NOT airframe 8807.30); Brazil NCM likely 8411.91.00. VERIFY country of manufacture against the part's EASA Form 1 / FAA 8130-3 / CoC — engine OEM is P&W Canada, confirm US vs CA origin before signing."},
+  "3041511":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HP Disk — PW125B turboprop engine (ATA 72-40). AMICOS vendor JZ0018 = Pratt & Whitney. Parts of turbopropellers (not airframe 8807.30). Verify US-vs-CA origin vs the CoC / 8130-3."},
+  "3039640":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HP Turbine Cover, front — PW125B (ATA 72-40). AMICOS vendor JZ0018 = Pratt & Whitney. Verify origin vs the CoC / 8130-3."},
+  "3039639":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"HP Turbine Cover, rear — PW125B (ATA 72-40). AMICOS vendor JZ0018 = Pratt & Whitney. Verify origin vs the CoC / 8130-3."},
+  "3039172":{mfr:"Pratt & Whitney Component Solutions, Inc.",origin:"United States",city:"Muskegon, MI, USA",hs:"8411.91",note:"Air Interstage Seal — PW125B (ATA 72-40). AMICOS vendor JZ0018 = Pratt & Whitney. Verify origin vs the CoC / 8130-3."}
 };
 // part-number family rules (prefix match) — used when the exact P/N isn't listed
 const SEED_PREFIX={
@@ -493,6 +497,21 @@ function autoFromLib(tr){
     tr.dataset.mfr=hit.mfr||tr.dataset.mfr; tr.dataset.city=hit.city||tr.dataset.city;
     if(region()==='usa'){if(!$('usMfr').value)$('usMfr').value=hit.mfr||'';if(!$('usMfrCity').value)$('usMfrCity').value=hit.city||'';}
   }
+}
+// AMICOS country codes -> readable country names for the customs "origin" field.
+const AM_CO={USA:'United States',US:'United States',CA:'Canada',CAN:'Canada',GB:'United Kingdom',UK:'United Kingdom','GREAT BRITAIN':'United Kingdom',FR:'France',DE:'Germany',GER:'Germany',SE:'Sweden',NO:'Norway',DK:'Denmark',FI:'Finland',NL:'Holland',CH:'Switzerland',IT:'Italy',ES:'Spain',BE:'Belgium',AT:'Austria',IE:'Ireland',IL:'Israel',SG:'Singapore',JP:'Japan',BR:'Brazil'};
+function amCountryName(c){c=(c||'').toUpperCase().trim(); return AM_CO[c]||c;}
+// Fallback fill from AMICOS itself when the parts library has no entry: the part's VENDOR
+// (often the OEM, e.g. Pratt & Whitney) as manufacturer, the vendor country as a country-of-
+// origin hint, and the ATA-derived HS heading (engine vs airframe). These are AMICOS-sourced
+// HINTS — the supplier is not always the maker or the origin — so they are flagged "verify" and
+// a hand-typed value or a seed-library entry always wins (we only fill blanks here).
+function amVendorFill(tr,l){
+  if(!l) return;
+  const org=tr.querySelector('.origin'), hs=tr.querySelector('.hs');
+  if(!org.value && l.vendor_country){ org.value=amCountryName(l.vendor_country); tr.dataset.originsrc='vendor'; }
+  if(!(tr.dataset.mfr||'').trim() && l.vendor_name){ tr.dataset.mfr=l.vendor_name; tr.dataset.mfrsrc='vendor'; }
+  if(!hs.value && l.suggested_hs){ hs.value=l.suggested_hs; tr.dataset.hssrc='ata'; }
 }
 // Learn typed HS code / origin back into the local parts library, so the next shipment
 // containing this P/N fills them automatically. Per-browser (localStorage), never sent
@@ -777,8 +796,9 @@ function applyShipments(list, fresh){
   list.forEach(d=>(d.lines||[]).forEach(l=>{
     const tr=addRow({pn:l.part_no,sn:l.serial_no,bn:l.batch_no,desc:l.description,qty:(l.qty||''),
                      val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),src:'amicos'});   // proforma value + condition from AMICOS, editable
-    autoFromLib(tr);                                              // HS + origin from the parts library
-    if(!tr.querySelector('.hs').value) tr.querySelector('.hs').value=classifyHS(l.description); // library first, else classify from the description (8807.30 default)
+    autoFromLib(tr);                                              // 1) parts library (authoritative seed / learned)
+    amVendorFill(tr,l);                                          // 2) AMICOS vendor + ATA fallback (verify-grade) — fills mfr / origin / engine-HS
+    if(!tr.querySelector('.hs').value) tr.querySelector('.hs').value=classifyHS(l.description); // 3) classify from description (8807.30 default)
     n++;
   }));
   // AMICOS photos: gather every attachment across the loaded orders, then fetch their bytes.
