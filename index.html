@@ -148,6 +148,23 @@
   #itemBody tr{border-left:3px solid transparent}
   #itemBody tr.rs-amicos{border-left-color:#1577b8} #itemBody tr.rs-verified{border-left-color:#1a7f4b}
   #itemBody tr.rs-default{border-left-color:#b06b00} #itemBody tr.rs-block{border-left-color:#c33}
+  /* --- AMICOS photos + Photo Annex --- */
+  .amphotos{margin-top:8px}
+  .amphrow{display:flex;flex-wrap:wrap;gap:5px}
+  .amph{width:46px;height:46px;border-radius:5px;object-fit:cover;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;background:#f2f5f7;font-size:14px;cursor:default}
+  .amph.err{color:#b06b00}
+  .annexgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .annexfig{margin:0;border:1px solid #bbb;border-radius:6px;overflow:hidden;background:#fff}
+  .annexfig img{width:100%;height:auto;display:block;max-height:300px;object-fit:contain;background:#fafbfc}
+  .annexfig figcaption{font-size:10.5px;padding:5px 7px;color:#333;border-top:1px solid #ccc}
+  /* --- Brazil extra customs fields --- */
+  #brBox{border:1px dashed #c9a; background:#fbf7fb; border-radius:8px; padding:11px; margin-top:10px; display:none}
+  #brBox.show{display:block}
+  #brBox h3{margin:0 0 6px; font-size:11px; color:#7a3f6b; text-transform:uppercase; letter-spacing:.04em}
+  .doc .brdecl{border:1px solid #777;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:11px;line-height:1.5;background:#fcfbf9}
+  .doc .brdecl b{display:block;margin-bottom:2px}
+  .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
+  @media print{.annexfig{break-inside:avoid} .doc .brdecl{break-inside:avoid}}
   @media print{
     body{background:#fff}.wrap{max-width:none;padding:0}.noprint{display:none!important}.layout{display:block}.preview{gap:0}
     .doc{border:0;border-radius:0;box-shadow:none;padding:12mm 14mm;page-break-after:always}.doc:last-child{page-break-after:auto}
@@ -235,7 +252,7 @@
 
       <div class="card">
         <h2>3 · Line items <span class="hint" style="text-transform:none;font-weight:400">(P/N · S/N · B/N · description from document)</span></h2>
-        <table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:28px">Qty</th><th style="width:54px">Unit price</th><th></th></tr></thead><tbody id="itemBody"></tbody></table>
+        <table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:28px">Qty</th><th style="width:44px">Net kg</th><th style="width:54px">Unit price</th><th></th></tr></thead><tbody id="itemBody"></tbody></table>
         <button class="btn ghost sm addrow" id="addRow">+ Add line</button>
         <button class="btn ghost sm addrow" id="copyVal" title="Copy the first unit price into every row">↓ Same price for all</button>
         <button class="btn ghost sm addrow" id="fillBtn" title="Fill manufacturer, origin and handling airport">✨ Smart fill (manufacturer &amp; airport)</button>
@@ -269,6 +286,21 @@
         <label>Special handling note (e.g. DG / hazmat)</label>
         <input id="handling" placeholder="optional">
         <label style="margin-top:10px;display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="pkgList" style="width:auto;margin:0">Also generate a Packing List (auto for Brazil)</label>
+
+        <div id="brBox">
+          <h3>Brazil — import details (temporary admission)</h3>
+          <div class="hint" style="margin-top:0">Confirm these with the Brazilian importer / customs broker before dispatch — Brazil holds shipments on mismatches. The invoice carries a temporary-admission (repair &amp; return, no sale) declaration in EN + PT.</div>
+          <div class="row2">
+            <div><label>Importer CNPJ</label><input id="brCnpj" placeholder="00.000.000/0000-00"></div>
+            <div><label>NCM (8-digit, broker-confirmed)</label><input id="brNcm" placeholder="8807.30.00"></div>
+          </div>
+          <div class="row2">
+            <div><label>Incoterm</label><input id="brIncoterm" list="incoList" placeholder="e.g. DAP / CIP"><datalist id="incoList"><option value="DAP"><option value="CIP"><option value="CPT"><option value="DDP"><option value="FCA"><option value="CFR"></datalist></div>
+            <div><label>Transaction type</label><select id="brTxn"><option value="Repair &amp; return (same S/N)">Repair &amp; return (same S/N)</option><option value="Service / overhaul">Service / overhaul</option><option value="Warranty return">Warranty return</option><option value="Exchange (different S/N)">Exchange (different S/N)</option><option value="Permanent sale">Permanent sale</option></select></div>
+          </div>
+          <label>Repair facility (Brazil)</label><input id="brRepairFac" placeholder="actual repair shop name &amp; city">
+          <label>Expected return to Sweden (deadline)</label><input id="brReturn" type="date">
+        </div>
 
         <div class="usaBox" id="usaBox">
           <h3>USA — declaration details (CBP 3311 + Foreign Shipper)</h3>
@@ -435,10 +467,10 @@ function libLookup(pn){const k=(pn||'').toUpperCase().trim();if(!k)return null;c
 function addRow(d){
   d=d||{};
   const tr=document.createElement('tr');
-  tr.innerHTML='<td><input class="pn"></td><td><input class="sn"></td><td><input class="bn"></td><td><input class="desc"></td><td><input class="hs" placeholder="8807.30"></td><td><input class="origin" placeholder="—"></td><td class="num"><input class="qty"></td><td class="num"><input class="val"></td><td><button class="btn ghost sm del">✕</button></td>';
+  tr.innerHTML='<td><input class="pn"></td><td><input class="sn"></td><td><input class="bn"></td><td><input class="desc"></td><td><input class="hs" placeholder="8807.30"></td><td><input class="origin" placeholder="—"></td><td class="num"><input class="qty"></td><td class="num"><input class="nw" placeholder="kg"></td><td class="num"><input class="val"></td><td><button class="btn ghost sm del">✕</button></td>';
   tr.querySelector('.pn').value=d.pn||''; tr.querySelector('.sn').value=d.sn||''; tr.querySelector('.bn').value=d.bn||'';
-  tr.querySelector('.desc').value=d.desc||''; tr.querySelector('.hs').value=d.hs||''; tr.querySelector('.origin').value=d.origin||''; tr.querySelector('.qty').value=d.qty||''; tr.querySelector('.val').value=d.val||'';
-  tr.dataset.mfr=d.mfr||''; tr.dataset.city=d.city||''; tr.dataset.src=d.src||'manual';
+  tr.querySelector('.desc').value=d.desc||''; tr.querySelector('.hs').value=d.hs||''; tr.querySelector('.origin').value=d.origin||''; tr.querySelector('.qty').value=d.qty||''; tr.querySelector('.nw').value=d.netwt||''; tr.querySelector('.val').value=d.val||'';
+  tr.dataset.mfr=d.mfr||''; tr.dataset.city=d.city||''; tr.dataset.src=d.src||'manual'; tr.dataset.condition=d.condition||'';
   tr.querySelector('.del').onclick=()=>{tr.remove();render();};
   tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{
     if(i.classList.contains('pn'))autoFromLib(tr);
@@ -476,6 +508,7 @@ function getItems(){
     pn:tr.querySelector('.pn').value.trim(),sn:tr.querySelector('.sn').value.trim(),bn:tr.querySelector('.bn').value.trim(),
     desc:tr.querySelector('.desc').value.trim(),hs:tr.querySelector('.hs').value.trim(),origin:tr.querySelector('.origin').value.trim(),
     qty:parseFloat(tr.querySelector('.qty').value)||1,val:parseFloat(tr.querySelector('.val').value)||0,
+    netwt:parseFloat(tr.querySelector('.nw').value)||0,condition:tr.dataset.condition||'',
     mfr:tr.dataset.mfr||'',city:tr.dataset.city||''
   })).filter(i=>i.pn||i.sn||i.bn||i.desc||i.val);
 }
@@ -567,6 +600,7 @@ async function amSearch(){
 }
 
 let AM_DETAILS=[]; // all shipments currently loaded (one or several combined)
+let AM_PHOTOS=[];  // AMICOS photos for the loaded orders (bytes fetched into .dataUrl)
 
 // Parse one or several order references from the input: "662317, ro662316 SO662000".
 // Each match is an optional type prefix + the numeric order number; a missing type uses
@@ -707,14 +741,15 @@ function applyConsignee(c, ai){
 function amClearManualFields(){
   ['boxDim','weight','netWeight','boxes','freight','insurance','taxrate','handling','carrier','reason',
    'destAirport','usPort','usEntryPort','usReason','usDrawback','usHts','usDeclName','usExportDate',
-   'usMfr','usMfrCity','ippcCountry','ippcReg','pkgUnits','pkgType','pkgTreat','pkgDate'
+   'usMfr','usMfrCity','ippcCountry','ippcReg','pkgUnits','pkgType','pkgTreat','pkgDate',
+   'brCnpj','brNcm','brIncoterm','brRepairFac','brReturn'
   ].forEach(id=>{ if($(id))$(id).value=''; });
   if($('pkgList'))$('pkgList').checked=false; if($('usDecls'))$('usDecls').checked=true;
   if($('boxBody'))$('boxBody').innerHTML=''; if($('boxTotals'))$('boxTotals').textContent='';
   if($('palletBody'))$('palletBody').innerHTML='';
   ['destAirport','usEntryPort','usExportDate','usMfr','usMfrCity'].forEach(id=>{ if($(id))delete $(id).dataset.touched; });
   if($('airportStatus'))$('airportStatus').textContent=''; if($('fillStatus'))$('fillStatus').textContent='';
-  AM_ADDRCHECK=null;
+  AM_ADDRCHECK=null; AM_PHOTOS=[];
 }
 function applyShipments(list, fresh){
   if(fresh) amClearManualFields();          // each new order-number load = clean shipment
@@ -736,11 +771,14 @@ function applyShipments(list, fresh){
   let n=0;
   list.forEach(d=>(d.lines||[]).forEach(l=>{
     const tr=addRow({pn:l.part_no,sn:l.serial_no,bn:l.batch_no,desc:l.description,qty:(l.qty||''),
-                     val:(l.unit_value!=null?l.unit_value:''),src:'amicos'});   // proforma value from AMICOS (SO/SM/CO), editable
+                     val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),src:'amicos'});   // proforma value + condition from AMICOS, editable
     autoFromLib(tr);                                              // HS + origin from the parts library
     if(!tr.querySelector('.hs').value) tr.querySelector('.hs').value=classifyHS(l.description); // library first, else classify from the description (8807.30 default)
     n++;
   }));
+  // AMICOS photos: gather every attachment across the loaded orders, then fetch their bytes.
+  AM_PHOTOS = []; list.forEach(d=>(d.attachments||[]).forEach(a=>{ if(!AM_PHOTOS.some(x=>x.id===a.id)) AM_PHOTOS.push(a); }));
+  amFetchPhotos();
   AM_ADDRCHECK = addressCrossCheck(list);   // full field-level consignee comparison across the orders
   if(typeof fillUsManufacturer==='function') fillUsManufacturer();  // CBP 3311 manufacturer/city from the library, once all lines are in
   if(!n) addRow({});
@@ -752,6 +790,39 @@ function applyShipments(list, fresh){
   if(!nb && $('amStatus')){ nb=document.createElement('div'); nb.id='amNotes'; nb.className='amnote'; $('amStatus').parentNode.insertBefore(nb,$('amStatus')); }
   if(nb){ nb.textContent=notes.join('\n\n'); nb.style.display=notes.length?'':'none'; }
   render();
+}
+
+// ---- AMICOS photos: fetch the order's image attachments and embed them in the documents --
+async function amFetchPhotos(){
+  let strip=$('amPhotos');
+  if(!strip && $('amStatus')){ strip=document.createElement('div'); strip.id='amPhotos'; strip.className='amphotos'; $('amStatus').parentNode.insertBefore(strip,$('amStatus')); }
+  if(!AM_PHOTOS.length){ if(strip){strip.innerHTML=''; strip.style.display='none';} render(); return; }
+  if(strip){ strip.style.display='';
+    strip.innerHTML='<div class="cap" style="margin-bottom:4px">'+AM_PHOTOS.length+' photo(s) from AMICOS — added to the Photo Annex</div><div class="amphrow"></div>';
+    strip.querySelector('.amphrow').innerHTML=AM_PHOTOS.map(p=>'<span class="amph wait" title="'+esc(p.filename)+'">⏳</span>').join(''); }
+  for(const p of AM_PHOTOS){
+    if(p.dataUrl) continue;
+    try{
+      const h=AM.token()?{'Authorization':'Bearer '+AM.token()}:{};
+      const r=await fetch(AM.url()+'/ara/attachment/'+encodeURIComponent(p.id),{headers:h});
+      if(r.ok){ const blob=await r.blob(); if(/^image\//.test(blob.type)||true){ p.dataUrl=await new Promise(res=>{const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>res(''); fr.readAsDataURL(blob);}); } }
+    }catch(e){ /* leave this photo without an image; the annex just skips it */ }
+  }
+  if(strip){ const row=strip.querySelector('.amphrow'); if(row) row.innerHTML=AM_PHOTOS.map(p=>p.dataUrl?('<img class="amph" src="'+p.dataUrl+'" title="'+esc(p.filename)+(p.serial_no?(' · S/N '+esc(p.serial_no)):'')+'">'):('<span class="amph err" title="'+esc(p.filename)+'">⚠</span>')).join(''); }
+  render();
+}
+// A Photo Annex document — the component / packing evidence Brazilian customs looks for.
+function photoAnnex(){
+  const ph=AM_PHOTOS.filter(p=>p.dataUrl);
+  if(!ph.length) return '';
+  return `<div class="doc" data-doc="Photo Annex">
+    <div class="docdate">${fmtDate($('invDate').value)}</div>
+    <img class="dlogo" src="${LOGO}">
+    <h2 class="title">PHOTO ANNEX — COMPONENT &amp; PACKING EVIDENCE</h2>
+    <div class="meta">${refDisp()||'&mdash;'}${$('toCompany').value?(' &nbsp;·&nbsp; '+esc($('toCompany').value)):''} &nbsp;·&nbsp; Destination: ${esc($('country').value)||'&mdash;'} &nbsp;·&nbsp; ${ph.length} photo(s) from AMICOS</div>
+    <div class="annexgrid">${ph.map(p=>`<figure class="annexfig"><img src="${p.dataUrl}"><figcaption><b>${esc(p.filename)}</b>${p.serial_no?('<br>S/N '+esc(p.serial_no)):''}${p.description?('<br>'+esc(p.description)):''}</figcaption></figure>`).join('')}</div>
+    <div class="note">Photographs retrieved from the AMICOS order record for component identification and condition evidence.</div>
+  </div>`;
 }
 
 function amToggleSettings(){ const s=$('amSet'); s.classList.toggle('show'); $('amUrl').value=LS.get('amapolaAmicosUrl')||AM_DEFAULT_URL; $('amToken').value=LS.get('amapolaAmicosToken')||''; }
@@ -963,9 +1034,35 @@ async function parseFiles(list){
 
 function snbn(i){return [i.sn?('S/N '+esc(i.sn)):'',i.bn?('B/N '+esc(i.bn)):''].filter(Boolean).join(' · ');}
 function totals(items){const sub=items.reduce((s,i)=>s+i.qty*i.val,0);const tax=sub*(num('taxrate')/100);return {sub,tax,grand:sub+tax+num('freight')+num('insurance')};}
+// Brazil importer/customs fields for the invoice Details block.
+function brDetails(){
+  const L=[];
+  if($('brCnpj')&&$('brCnpj').value)L.push('Importer CNPJ: '+$('brCnpj').value);
+  if($('brNcm')&&$('brNcm').value)L.push('NCM: '+$('brNcm').value);
+  if($('brIncoterm')&&$('brIncoterm').value)L.push('Incoterm: '+$('brIncoterm').value);
+  if($('brTxn')&&$('brTxn').value)L.push('Transaction: '+$('brTxn').value);
+  if($('brRepairFac')&&$('brRepairFac').value)L.push('Repair facility: '+$('brRepairFac').value);
+  if($('brReturn')&&$('brReturn').value)L.push('Expected return: '+fmtDate($('brReturn').value));
+  return L.length?('\n'+L.map(esc).join('\n')):'';
+}
+// Temporary-admission / repair-and-return declaration (EN + PT) — what Brazilian customs
+// needs stated on the invoice so a repair movement is not mistaken for a sale.
+function brazilDeclaration(){
+  const txn=($('brTxn')&&$('brTxn').value)||'Repair & return';
+  if(/sale/i.test(txn)){
+    return `<div class="brdecl"><b>PERMANENT EXPORT — SALE</b>This invoice represents a commercial sale to the Brazilian importer. The declared value is the transaction value. Customs procedure: definitive import, subject to confirmation by the importer and its customs broker.</div>`;
+  }
+  return `<div class="brdecl"><b>TEMPORARY SHIPMENT FOR REPAIR AND RETURN — NO SALE</b>
+    The goods described are temporarily exported from Sweden to Brazil solely for inspection, testing and repair. Ownership is not transferred; the same serialized component(s) will be re-exported to Sweden after the repair. The customs value is declared for customs purposes only and does not represent a sales transaction. Requested Brazilian treatment: Temporary Admission for Inward Processing / Repair, subject to registration by the importer and its customs broker.
+    <span class="pt">REMESSA TEMPORÁRIA PARA CONSERTO E POSTERIOR REEXPORTAÇÃO — SEM COBERTURA CAMBIAL E SEM TRANSFERÊNCIA DE PROPRIEDADE. VALOR DECLARADO SOMENTE PARA FINS ADUANEIROS.</span>
+  </div>`;
+}
 function commercialInvoice(items){
   const t=totals(items);
-  const rows=items.map(i=>`<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.hs)}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`).join("");
+  const brazil=region()==='br';
+  const rows=items.map(i=>brazil
+    ? `<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.mfr||'')}</td><td>${esc(i.origin)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.hs)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`
+    : `<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.hs)}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`).join("");
   const ship=[];ship.push(esc(pkgCount())+" package(s)");const _bx=getBoxes();if(_bx.length&&(_bx.length>1||_bx[0].qty>1)){ship.push("Packages: "+esc(_bx.map(x=>(x.qty>1?(x.qty+'× '):'')+x.type+(x.dim?(' '+x.dim):'')+(x.wt?(' @'+x.wt+'kg'):'')).join('; ')));}else{const _ds=dimsSummary();if(_ds)ship.push("Dim "+esc(_ds)+" cm");}if($('netWeight').value)ship.push("Net "+esc($('netWeight').value)+" kg");const _gw=grossTotal();if(_gw)ship.push("Gross "+_gw.toFixed(1)+" kg");if($('carrier').value)ship.push("Carrier: "+esc($('carrier').value));if($('destAirport').value)ship.push("Airport: "+esc($('destAirport').value));if($('pkgType').value)ship.push("Pkg: "+esc($('pkgType').value)+($('pkgTreat').value?(" / "+$('pkgTreat').value):""));if($('handling').value)ship.push("<b>"+esc($('handling').value)+"</b>");
   const retDate=addMonths($('invDate').value,4);
   const t1=$('refType').value,r1=$('refNo').value,refDisp=esc(!r1?'':(t1&&r1.toUpperCase().indexOf(t1)!==0?t1+' '+r1:r1));
@@ -981,11 +1078,13 @@ EORI: ${esc(SENDER.eori)}</div></td>
 ${nl2($('toAddress').value)}${$('toContact').value?("\nContact: "+esc($('toContact').value)):""}${$('toEmail').value?("\n"+esc($('toEmail').value)):""}</div></td>
       <td class="blk" style="padding-right:0"><b>Details</b><div class="l">${refDisp||"&mdash;"}${$('custId').value?("\nCustomer ID: "+esc($('custId').value)):""}
 Destination: ${esc($('country').value)}
-Currency: ${cur()}</div></td>
+Currency: ${cur()}${brazil?brDetails():''}</div></td>
     </tr></table>
     ${ship.length?`<div class="shipdetails"><b>Shipment:</b> ${ship.join(" &nbsp;·&nbsp; ")}</div>`:""}
     <div class="meta">${esc($('reason').value)||"Aircraft parts for repair and return"} &nbsp;·&nbsp; Customs Tariff ${esc(SENDER.tariff)}${retDate?(" &nbsp;·&nbsp; Temporary export for repair — expected return by "+fmtDate(retDate)):""}</div>
-    <table class="citab"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th class="r">Qty</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="citab"><thead><tr>${brazil
+      ? `<th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Manufacturer</th><th>Origin</th><th>Condition</th><th>HS/NCM</th><th class="r">Qty</th><th class="r">Net kg</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th>`
+      : `<th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th class="r">Qty</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th>`}</tr></thead><tbody>${rows}</tbody></table>
     <table class="totbox">
       <tr><td>Subtotal</td><td class="r">${money(t.sub)}</td></tr>
       ${num('freight')?`<tr><td>Transport${$('carrier').value?(" ("+esc($('carrier').value)+")"):""}</td><td class="r">${money(num('freight'))}</td></tr>`:""}
@@ -993,6 +1092,7 @@ Currency: ${cur()}</div></td>
       ${num('taxrate')?`<tr><td>Tax (${num('taxrate')}%)</td><td class="r">${money(t.tax)}</td></tr>`:""}
       <tr class="grand"><td>TOTAL</td><td class="r">${money(t.grand)}</td></tr>
     </table>
+    ${brazil?brazilDeclaration():''}
     <div class="reason">Reason for export: ${esc($('reason').value)||"Aircraft parts for repair and return"}</div>
     <div class="sigblock">
       <div class="cert">I certify that the information given above is true and correct.</div>
@@ -1045,7 +1145,8 @@ function foreignShipper(items){
 }
 function refDisp(){const t1=$('refType').value,r1=$('refNo').value;return esc(!r1?'':(t1&&r1.toUpperCase().indexOf(t1)!==0?t1+' '+r1:r1));}
 function packingList(items){
-  const rows=items.map((i,idx)=>`<tr><td class="r">${idx+1}</td><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.hs)}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td></tr>`).join("");
+  const sumNet=items.reduce((s,i)=>s+(i.netwt||0)*(i.qty||1),0);
+  const rows=items.map((i,idx)=>`<tr><td class="r">${idx+1}</td><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td></tr>`).join("");
   const boxes=getBoxes();
   const boxTable=boxes.length?('<div class="meta" style="margin-top:8px"><b>Packages (this shipment):</b></div><table class="citab"><thead><tr><th style="width:34px">#</th><th>Type</th><th class="r">Qty</th><th>Dimensions (cm)</th><th class="r">Gross wt (kg)</th></tr></thead><tbody>'+boxes.map((b,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(b.type)+'</td><td class="r">'+b.qty+'</td><td>'+(esc(b.dim)||'&mdash;')+'</td><td class="r">'+(b.wt?(b.qty*b.wt).toFixed(1):'&mdash;')+'</td></tr>').join('')+'</tbody></table>'):'';
   const gw=grossTotal();
@@ -1058,12 +1159,12 @@ function packingList(items){
       <td class="blk"><b>Ship to / Consignee</b><div class="l">${esc($('toCompany').value)||"&mdash;"}\n${nl2($('toAddress').value)}</div></td>
       <td class="blk" style="padding-right:0"><b>Details</b><div class="l">${refDisp()||"&mdash;"}\nDestination: ${esc($('country').value)}${$('carrier').value?("\nCarrier: "+esc($('carrier').value)):""}</div></td>
     </tr></table>
-    <table class="citab"><thead><tr><th>#</th><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th class="r">Qty</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="citab"><thead><tr><th>#</th><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Condition</th><th>Origin</th><th class="r">Qty</th><th class="r">Net kg</th></tr></thead><tbody>${rows}</tbody></table>
     ${boxTable}
     <table class="totbox">
       <tr><td>Total packages</td><td class="r">${esc(pkgCount())}</td></tr>
       ${boxes.length?'':`<tr><td>Dimensions (cm)</td><td class="r">${esc($('boxDim').value)||'&mdash;'}</td></tr>`}
-      <tr><td>Net weight</td><td class="r">${$('netWeight').value?esc($('netWeight').value)+' kg':'&mdash;'}</td></tr>
+      <tr><td>Net weight${sumNet>0?' (sum of parts)':''}</td><td class="r">${sumNet>0?(sumNet.toFixed(2)+' kg'):($('netWeight').value?esc($('netWeight').value)+' kg':'&mdash;')}</td></tr>
       <tr class="grand"><td>Gross weight</td><td class="r">${gw?gw.toFixed(1)+' kg':'&mdash;'}</td></tr>
     </table>
     ${$('pkgType').value?`<div class="meta">Packaging: ${esc($('pkgType').value)}${$('pkgTreat').value==='HT'?' — Heat treated (HT), ISPM 15':($('pkgTreat').value==='MB'?' — Fumigated (MB), ISPM 15':'')}</div>`:''}
@@ -1224,7 +1325,14 @@ function renderDoc(){
     prev.innerHTML='<div class="placeholder"><div class="big">No document loaded</div>Click <b>“Upload SO / SM / RO PDF”</b> on the left.<br>P/N, S/N, B/N, description and ship-to come straight from your order; manufacturer and handling airport fill automatically.</div>';
     return;
   }
-  if(r==='eu'){banner.className='banner none noprint';banner.innerHTML='✓ <b>EU destination — no customs invoice required.</b> Ship with the AWB from your booking only.';prev.innerHTML='<div class="placeholder"><div class="big">No customs document required</div>'+esc($('country').value)+' is within the EU — only the Air Waybill (AWB) is needed.</div>';return;}
+  if(r==='eu'){
+    const paEu=photoAnnex();   // still attach AMICOS photos even when no customs doc is needed
+    const nPh=AM_PHOTOS.filter(p=>p.dataUrl).length;
+    banner.className='banner none noprint';
+    banner.innerHTML='✓ <b>EU destination — no customs invoice required.</b> Ship with the AWB from your booking only.'+(paEu?' <span class="verifyflag">'+nPh+' AMICOS photo'+(nPh===1?'':'s')+' attached below — print &amp; ship with the goods.</span>':'');
+    prev.innerHTML='<div class="placeholder"><div class="big">No customs document required</div>'+esc($('country').value)+' is within the EU — only the Air Waybill (AWB) is needed.</div>'+paEu;
+    return;
+  }
   const wantPL=$('pkgList').checked||r==='br';
   const wd=woodDecl();
   const nonUS=items.filter(i=>i.origin && !/united states|u\.?s\.?a?\.?$|^us$/i.test(i.origin));
@@ -1233,6 +1341,7 @@ function renderDoc(){
   if(r==='usa'&&usDecls){docs.push(cbp3311(items));docs.push(foreignShipper(items));}
   if(wantPL)docs.push(packingList(items));
   if(wd)docs.push(wd);
+  const pa=photoAnnex(); if(pa)docs.push(pa);   // AMICOS component/packing photos
   prev.innerHTML=docs.join('');
   const extra=(wantPL?' · Packing List':'')+(wd?' · ISPM 15 declaration':'');
   const originWarn = nonUS.length ? ' <span class="verifyflag">Note: '+esc(nonUS[0].origin)+'-origin goods — the CBP 3311 / Foreign Shipper forms are for US-made goods; verify these apply or untick them.</span>' : '';
@@ -1344,6 +1453,15 @@ function updateReadiness(){
     if(AM_ADDRCHECK.block) issues.push({sev:'block',txt:'Orders do <b>not</b> share one ship-to: '+AM_ADDRCHECK.rows.filter(x=>x[2]!=='ok').map(x=>esc(x[0])+' — '+esc(x[1])).join('; ')+'. One customs invoice = one consignee.'});
     else if(AM_ADDRCHECK.warn) issues.push({sev:'warn',txt:'Consignee address differs across orders: '+AM_ADDRCHECK.rows.filter(x=>x[2]==='warn').map(x=>esc(x[0])+' — '+esc(x[1])).join('; ')+'.'});
   }
+  // Brazil pre-shipment checks — Brazil holds shipments on these; confirm with the broker.
+  if(region()==='br'){
+    if(!($('brCnpj')&&$('brCnpj').value.trim())) issues.push({sev:'block',txt:'Brazil: <b>Importer CNPJ</b> missing — confirm the importer of record before dispatch.'});
+    if(!($('brNcm')&&$('brNcm').value.trim())) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> (8-digit) not entered — must be confirmed by the Brazilian broker, not assumed from the HS code.'});
+    if(!($('brIncoterm')&&$('brIncoterm').value.trim())) issues.push({sev:'warn',txt:'Brazil: Incoterm not set.'});
+    const noWt=items.filter(i=>!i.netwt).length;
+    if(noWt) issues.push({sev:'warn',txt:'Brazil: <b>'+noWt+'</b> part'+(noWt>1?'s have':' has')+' no net weight — Brazil expects a per-part weight.'});
+    if(!AM_PHOTOS.filter(p=>p.dataUrl).length) issues.push({sev:'warn',txt:'Brazil: no component <b>photos</b> attached — strongly recommended for Brazilian clearance (and this order has none in AMICOS).'});
+  }
 
   const blockers=issues.filter(i=>i.sev==='block').length, warns=issues.filter(i=>i.sev==='warn').length;
   let score=100 - blockers*22 - warns*7; if(score<0)score=0; if(!blockers&&!warns)score=100;
@@ -1425,7 +1543,7 @@ function learnUsManufacturer(){
   tr.dataset.mfr=m||tr.dataset.mfr; tr.dataset.city=c||tr.dataset.city;
   const lib=loadLib(), cur=lib[pn]||{}; lib[pn]=Object.assign({},cur,{mfr:m||cur.mfr||'', city:c||cur.city||''}); saveLib(lib);
 }
-function updateCountryUI(){const r=region();$('usaBox').classList.toggle('show',r==='usa');if(r==='br')$('pkgList').checked=true;$('countryHint').textContent={'':'',eu:"EU — only the AWB is needed.",ci:"Customs Invoice required.",usa:"Customs Invoice + 2 US declarations required.",br:"Brazil — Customs Invoice + Packing List + ISPM 15 if wooden packaging."}[r];$('airportList').innerHTML=airportOptions($('country').value);applyAirport();if(typeof fillUsManufacturer==='function')fillUsManufacturer();}
+function updateCountryUI(){const r=region();$('usaBox').classList.toggle('show',r==='usa');if($('brBox'))$('brBox').classList.toggle('show',r==='br');if(r==='br')$('pkgList').checked=true;$('countryHint').textContent={'':'',eu:"EU — only the AWB is needed.",ci:"Customs Invoice required.",usa:"Customs Invoice + 2 US declarations required.",br:"Brazil — Customs Invoice + Packing List + ISPM 15 if wooden packaging."}[r];$('airportList').innerHTML=airportOptions($('country').value);applyAirport();if(typeof fillUsManufacturer==='function')fillUsManufacturer();}
 function resetAll(){
   SHIP_ID='';AM_ADDRCHECK=null;
   $('itemBody').innerHTML='';addRow();
@@ -1465,7 +1583,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('printBtn').onclick=()=>{render();setTimeout(()=>window.print(),60);};
   $('country').onchange=()=>{updateCountryUI();resolveNearestAirport();render();};
   $('currency').onchange=()=>{LS.set('amapolaCur',cur());render();};
-  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits'].forEach(id=>$(id).addEventListener('input',render));
+  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brNcm','brIncoterm','brRepairFac','brReturn'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
+  if($('brTxn'))$('brTxn').addEventListener('change',render);
   ['usPort','usExportDate','usEntryPort','usReason','usDrawback','usHts','usDeclName'].forEach(id=>$(id).addEventListener('input',render));
   ['usMfr','usMfrCity'].forEach(id=>$(id).addEventListener('input',function(){this.dataset.touched='1';learnUsManufacturer();render();}));
   ['pkgType','pkgTreat','pkgDate','pkgList','usDecls'].forEach(id=>$(id).addEventListener('change',render));
