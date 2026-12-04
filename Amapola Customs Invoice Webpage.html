@@ -266,7 +266,7 @@
 
       <div class="card">
         <h2>3 · Line items <span class="hint" style="text-transform:none;font-weight:400">(P/N · S/N · B/N · description from document)</span></h2>
-        <table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:28px">Qty</th><th style="width:44px">Net kg</th><th style="width:54px">Unit price</th><th></th></tr></thead><tbody id="itemBody"></tbody></table>
+        <table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:28px">Qty</th><th style="width:44px">Net kg</th><th style="width:44px">Gross kg</th><th style="min-width:130px">Removal reason / Work scope</th><th style="width:54px">Unit price</th><th></th></tr></thead><tbody id="itemBody"></tbody></table>
         <button class="btn ghost sm addrow" id="addRow">+ Add line</button>
         <button class="btn ghost sm addrow" id="copyVal" title="Copy the first unit price into every row">↓ Same price for all</button>
         <button class="btn ghost sm addrow" id="fillBtn" title="Fill manufacturer, origin and handling airport">✨ Smart fill (manufacturer &amp; airport)</button>
@@ -522,9 +522,9 @@ function libLookup(pn){const k=(pn||'').toUpperCase().trim();if(!k)return null;c
 function addRow(d){
   d=d||{};
   const tr=document.createElement('tr');
-  tr.innerHTML='<td><input class="pn"></td><td><input class="sn"></td><td><input class="bn"></td><td><input class="desc"></td><td><input class="hs" placeholder="8807.30"></td><td><input class="origin" placeholder="—"></td><td class="num"><input class="qty"></td><td class="num"><input class="nw" placeholder="kg"></td><td class="num"><input class="val"></td><td><button class="btn ghost sm del">✕</button></td>';
+  tr.innerHTML='<td><input class="pn"></td><td><input class="sn"></td><td><input class="bn"></td><td><input class="desc"></td><td><input class="hs" placeholder="8807.30"></td><td><input class="origin" placeholder="—"></td><td class="num"><input class="qty"></td><td class="num"><input class="nw" placeholder="kg"></td><td class="num"><input class="gw" placeholder="kg"></td><td><input class="rr" placeholder="e.g. U/S — overhaul &amp; return"></td><td class="num"><input class="val"></td><td><button class="btn ghost sm del">✕</button></td>';
   tr.querySelector('.pn').value=d.pn||''; tr.querySelector('.sn').value=d.sn||''; tr.querySelector('.bn').value=d.bn||'';
-  tr.querySelector('.desc').value=d.desc||''; tr.querySelector('.hs').value=d.hs||''; tr.querySelector('.origin').value=d.origin||''; tr.querySelector('.qty').value=d.qty||''; tr.querySelector('.nw').value=d.netwt||''; tr.querySelector('.val').value=d.val||'';
+  tr.querySelector('.desc').value=d.desc||''; tr.querySelector('.hs').value=d.hs||''; tr.querySelector('.origin').value=d.origin||''; tr.querySelector('.qty').value=d.qty||''; tr.querySelector('.nw').value=d.netwt||''; tr.querySelector('.gw').value=d.grosswt||''; tr.querySelector('.rr').value=d.workscope||''; tr.querySelector('.val').value=d.val||'';
   tr.dataset.mfr=d.mfr||''; tr.dataset.city=d.city||''; tr.dataset.src=d.src||'manual'; tr.dataset.condition=d.condition||'';
   tr.querySelector('.del').onclick=()=>{tr.remove();render();};
   tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{
@@ -559,6 +559,24 @@ function amVendorFill(tr,l){
   if(!(tr.dataset.mfr||'').trim() && l.vendor_name){ tr.dataset.mfr=l.vendor_name; tr.dataset.mfrsrc='vendor'; }
   if(!hs.value && l.suggested_hs){ hs.value=l.suggested_hs; tr.dataset.hssrc='ata'; }
 }
+// Seed the per-line "removal reason / work scope" from what AMICOS actually knows: the order
+// TYPE (RO=overhaul & return, SO/SM=outright sale, CO/LO/LI=loan) plus the part CONDITION
+// (an unserviceable / defective / core unit is going out BECAUSE it needs work). Honest, not
+// fabricated — it is the order's own purpose; the operator edits it per line as needed.
+function amWorkScope(d,l){
+  const t=((d&&d.order_type)||'').toUpperCase().trim();
+  const cond=((l&&l.condition)||'').trim();
+  const verb = /^RO/.test(t) ? 'Overhaul & return'
+             : (t==='SO'||t==='SM') ? 'Outright sale'
+             : (t==='CO'||t==='LO'||t==='LI'||t==='EXCE') ? 'Loan / exchange'
+             : '';
+  const unserv = /unserv|defect|core|removed|\bu\/?s\b/i.test(cond);
+  const bits=[];
+  if(unserv) bits.push('Unserviceable');
+  else if(cond && !/serviceable/i.test(cond)) bits.push(cond);
+  if(verb) bits.push(verb);
+  return bits.join(' — ');
+}
 // Learn typed HS code / origin back into the local parts library, so the next shipment
 // containing this P/N fills them automatically. Per-browser (localStorage), never sent
 // anywhere. AMICOS holds no HS code / origin (CUSTOMS1/2 are empty), so this library is
@@ -578,7 +596,8 @@ function getItems(){
     pn:tr.querySelector('.pn').value.trim(),sn:tr.querySelector('.sn').value.trim(),bn:tr.querySelector('.bn').value.trim(),
     desc:tr.querySelector('.desc').value.trim(),hs:tr.querySelector('.hs').value.trim(),origin:tr.querySelector('.origin').value.trim(),
     qty:parseFloat(tr.querySelector('.qty').value)||1,val:parseFloat(tr.querySelector('.val').value)||0,
-    netwt:parseFloat(tr.querySelector('.nw').value)||0,condition:tr.dataset.condition||'',
+    netwt:parseFloat(tr.querySelector('.nw').value)||0,grosswt:parseFloat(tr.querySelector('.gw').value)||0,
+    workscope:tr.querySelector('.rr').value.trim(),condition:tr.dataset.condition||'',
     mfr:tr.dataset.mfr||'',city:tr.dataset.city||''
   })).filter(i=>i.pn||i.sn||i.bn||i.desc||i.val);
 }
@@ -844,7 +863,8 @@ function applyShipments(list, fresh){
   let n=0;
   list.forEach(d=>(d.lines||[]).forEach(l=>{
     const tr=addRow({pn:l.part_no,sn:l.serial_no,bn:l.batch_no,desc:l.description,qty:(l.qty||''),
-                     val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),src:'amicos'});   // proforma value + condition from AMICOS, editable
+                     val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),
+                     workscope:(l.workscope||amWorkScope(d,l)||''),src:'amicos'});   // proforma value + condition from AMICOS; removal reason / work scope seeded from the order, all editable
     autoFromLib(tr);                                              // 1) parts library (authoritative seed / learned)
     amVendorFill(tr,l);                                          // 2) AMICOS vendor + ATA fallback (verify-grade) — fills mfr / origin / engine-HS
     if(!tr.querySelector('.hs').value) tr.querySelector('.hs').value=classifyHS(l.description); // 3) classify from description (8807.30 default)
@@ -1164,7 +1184,7 @@ function commercialInvoice(items){
   const t=totals(items);
   const brazil=region()==='br';
   const rows=items.map(i=>brazil
-    ? `<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.mfr||'')}</td><td>${esc(i.origin)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.hs)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`
+    ? `<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.mfr||'')}</td><td>${esc(i.origin)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.workscope||'')}</td><td>${esc(i.hs)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td><td class="r">${i.grosswt?i.grosswt.toFixed(2):''}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`
     : `<tr><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.hs)}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${fmt(i.val)}</td><td class="r">${fmt(i.qty*i.val)}</td></tr>`).join("");
   const ship=[];ship.push(esc(pkgCount())+" package(s)");const _bx=getBoxes();if(_bx.length&&(_bx.length>1||_bx[0].qty>1)){ship.push("Packages: "+esc(_bx.map(x=>(x.qty>1?(x.qty+'× '):'')+x.type+(x.dim?(' '+x.dim):'')+(x.wt?(' @'+x.wt+'kg'):'')).join('; ')));}else{const _ds=dimsSummary();if(_ds)ship.push("Dim "+esc(_ds)+" cm");}if($('netWeight').value)ship.push("Net "+esc($('netWeight').value)+" kg");const _gw=grossTotal();if(_gw)ship.push("Gross "+_gw.toFixed(1)+" kg");if($('carrier').value)ship.push("Carrier: "+esc($('carrier').value));if($('destAirport').value)ship.push("Airport: "+esc($('destAirport').value));if($('pkgType').value)ship.push("Pkg: "+esc($('pkgType').value)+($('pkgTreat').value?(" / "+$('pkgTreat').value):""));if($('handling').value)ship.push("<b>"+esc($('handling').value)+"</b>");
   const retDate=addMonths($('invDate').value,4);
@@ -1186,7 +1206,7 @@ Currency: ${cur()}${brazil?brDetails():''}</div></td>
     ${ship.length?`<div class="shipdetails"><b>Shipment:</b> ${ship.join(" &nbsp;·&nbsp; ")}</div>`:""}
     <div class="meta">${esc($('reason').value)||"Aircraft parts for repair and return"} &nbsp;·&nbsp; Customs Tariff ${esc(SENDER.tariff)}${retDate?(" &nbsp;·&nbsp; Temporary export for repair — expected return by "+fmtDate(retDate)):""}</div>
     <table class="citab"><thead><tr>${brazil
-      ? `<th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Manufacturer</th><th>Origin</th><th>Condition</th><th>HS/NCM</th><th class="r">Qty</th><th class="r">Net kg</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th>`
+      ? `<th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Manufacturer</th><th>Origin</th><th>Condition</th><th>Reason / Work scope</th><th>HS/NCM</th><th class="r">Qty</th><th class="r">Net kg</th><th class="r">Gross kg</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th>`
       : `<th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th class="r">Qty</th><th class="r">Unit (${cur()})</th><th class="r">Amount</th>`}</tr></thead><tbody>${rows}</tbody></table>
     <table class="totbox">
       <tr><td>Subtotal</td><td class="r">${money(t.sub)}</td></tr>
@@ -1249,7 +1269,8 @@ function foreignShipper(items){
 function refDisp(){const t1=$('refType').value,r1=$('refNo').value;return esc(!r1?'':(t1&&r1.toUpperCase().indexOf(t1)!==0?t1+' '+r1:r1));}
 function packingList(items){
   const sumNet=items.reduce((s,i)=>s+(i.netwt||0)*(i.qty||1),0);
-  const rows=items.map((i,idx)=>`<tr><td class="r">${idx+1}</td><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td></tr>`).join("");
+  const sumGrossParts=items.reduce((s,i)=>s+(i.grosswt||0)*(i.qty||1),0);
+  const rows=items.map((i,idx)=>`<tr><td class="r">${idx+1}</td><td>${esc(i.pn)}</td><td>${esc(i.sn)}</td><td>${esc(i.bn)}</td><td>${esc(i.desc)}</td><td>${esc(i.condition||'')}</td><td>${esc(i.workscope||'')}</td><td>${esc(i.origin)}</td><td class="r">${i.qty}</td><td class="r">${i.netwt?i.netwt.toFixed(2):''}</td><td class="r">${i.grosswt?i.grosswt.toFixed(2):''}</td></tr>`).join("");
   const boxes=getBoxes();
   const boxTable=boxes.length?('<div class="meta" style="margin-top:8px"><b>Packages (this shipment):</b></div><table class="citab"><thead><tr><th style="width:34px">#</th><th>Type</th><th class="r">Qty</th><th>Dimensions (cm)</th><th class="r">Gross wt (kg)</th></tr></thead><tbody>'+boxes.map((b,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(b.type)+'</td><td class="r">'+b.qty+'</td><td>'+(esc(b.dim)||'&mdash;')+'</td><td class="r">'+(b.wt?(b.qty*b.wt).toFixed(1):'&mdash;')+'</td></tr>').join('')+'</tbody></table>'):'';
   const gw=grossTotal();
@@ -1262,13 +1283,13 @@ function packingList(items){
       <td class="blk"><b>Ship to / Consignee</b><div class="l">${esc($('toCompany').value)||"&mdash;"}\n${nl2($('toAddress').value)}</div></td>
       <td class="blk" style="padding-right:0"><b>Details</b><div class="l">${refDisp()||"&mdash;"}\nDestination: ${esc($('country').value)}${$('carrier').value?("\nCarrier: "+esc($('carrier').value)):""}</div></td>
     </tr></table>
-    <table class="citab"><thead><tr><th>#</th><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Condition</th><th>Origin</th><th class="r">Qty</th><th class="r">Net kg</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="citab"><thead><tr><th>#</th><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>Condition</th><th>Removal reason / Work scope</th><th>Origin</th><th class="r">Qty</th><th class="r">Net kg</th><th class="r">Gross kg</th></tr></thead><tbody>${rows}</tbody></table>
     ${boxTable}
     <table class="totbox">
       <tr><td>Total packages</td><td class="r">${esc(pkgCount())}</td></tr>
       ${boxes.length?'':`<tr><td>Dimensions (cm)</td><td class="r">${esc($('boxDim').value)||'&mdash;'}</td></tr>`}
       <tr><td>Net weight${sumNet>0?' (sum of parts)':''}</td><td class="r">${sumNet>0?(sumNet.toFixed(2)+' kg'):($('netWeight').value?esc($('netWeight').value)+' kg':'&mdash;')}</td></tr>
-      <tr class="grand"><td>Gross weight</td><td class="r">${gw?gw.toFixed(1)+' kg':'&mdash;'}</td></tr>
+      <tr class="grand"><td>Gross weight${sumGrossParts>0?' (sum of parts)':(gw?' (packages)':'')}</td><td class="r">${sumGrossParts>0?(sumGrossParts.toFixed(2)+' kg'):(gw?gw.toFixed(1)+' kg':'&mdash;')}</td></tr>
     </table>
     ${$('pkgType').value?`<div class="meta">Packaging: ${esc($('pkgType').value)}${$('pkgTreat').value==='HT'?' — Heat treated (HT), ISPM 15':($('pkgTreat').value==='MB'?' — Fumigated (MB), ISPM 15':'')}</div>`:''}
     <div class="sigblock"><div class="fld"><div class="v" style="min-height:46px">${sigTag(46)}</div><div class="cap">${byName()?("<b>"+esc(byName())+"</b>"):"Authorised signature"}${byTitle()?(" &mdash; "+esc(byTitle())):""}<br>${esc(SENDER.company)} &nbsp;·&nbsp; Date: ${fmtDate($('invDate').value)}</div></div></div>
@@ -1581,6 +1602,10 @@ function updateReadiness(){
     if(!sale && !v('brRepairFac')) issues.push({sev:'warn',txt:'Brazil: repair facility not named.'});
     const noWt=items.filter(i=>!i.netwt).length;
     if(noWt) issues.push({sev:'warn',txt:'Brazil: <b>'+noWt+'</b> part'+(noWt>1?'s have':' has')+' no net weight.'});
+    const noGw=items.filter(i=>!i.grosswt).length;
+    if(noGw && !grossTotal()) issues.push({sev:'warn',txt:'Brazil: <b>'+noGw+'</b> part'+(noGw>1?'s have':' has')+' no gross weight (and no package weight entered).'});
+    const noWs=items.filter(i=>!i.workscope).length;
+    if(noWs) issues.push({sev:'warn',txt:'Brazil: <b>'+noWs+'</b> line'+(noWs>1?'s have':' has')+' no removal reason / work scope — the broker needs to know why each part is shipping.'});
     if(!AM_PHOTOS.filter(p=>p.dataUrl).length) issues.push({sev:'warn',txt:'Brazil: no component <b>photos</b> attached.'});
     brCtlSave();
   }
