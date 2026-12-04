@@ -304,14 +304,23 @@
         <div id="brBox">
           <h3>Brazil — pre-shipment control (temporary admission)</h3>
           <div id="brGate" class="brgate"></div>
-          <div class="hint" style="margin-top:0">Brazil holds shipments on missing or mismatched data. Confirm every item with the Brazilian importer &amp; customs broker, and <b>do not dispatch until the broker approves the documents in writing</b> — not “ship first, clear later”.</div>
+          <div class="hint" style="margin-top:0">Brazil holds shipments on missing or mismatched data. Confirm every item with the Brazilian importer and the selected customs-clearance provider. <b>Do not dispatch until the clearance provider accepts the shipment and approves the documents in writing</b> — not “ship first, clear later”.</div>
 
-          <div class="brgrp"><div class="brgh">1 · Importer of record &amp; broker</div>
+          <div class="brgrp"><div class="brgh">1 · Importer &amp; customs clearance</div>
             <div class="row2">
               <div><label>Importer CNPJ *</label><input id="brCnpj" placeholder="00.000.000/0000-00"></div>
-              <div><label>Brazilian broker (despachante) + contact *</label><input id="brBroker" placeholder="name · phone / email"></div>
+              <div><label>Carrier / transport company *</label><select id="brCarrier"><option value="">Not selected</option><option>DHL</option><option>FedEx</option><option>UPS</option><option>Freight forwarder</option><option>Other</option></select></div>
             </div>
-            <label class="brchk"><input type="checkbox" id="brSiscomex">Importer confirmed authorized to clear in <b>Siscomex</b></label>
+            <label>Customs clearance handled by *</label>
+            <select id="brClearBy"><option value="">Not confirmed</option><option>Carrier&rsquo;s customs-clearance service</option><option>Importer&rsquo;s nominated customs broker</option><option>Importer&rsquo;s internal customs team</option><option>Freight forwarder&rsquo;s customs broker</option><option>Other clearance provider</option></select>
+            <div id="brClearWrap" style="display:none">
+              <div class="row2" style="margin-top:8px">
+                <div><label>Clearance provider / contact *</label><input id="brClearContact" placeholder="Company · contact name · phone · email"></div>
+                <div><label>Clearance reference</label><input id="brClearRef" placeholder="Case number / broker reference / email reference"></div>
+              </div>
+            </div>
+            <label class="brchk"><input type="checkbox" id="brClearAccepted"><b>Clearance provider accepted the shipment</b></label>
+            <label class="brchk"><input type="checkbox" id="brSiscomex">Importer authorized the clearance provider in <b>Siscomex</b>, if required</label>
           </div>
 
           <div class="brgrp"><div class="brgh">2 · Customs procedure</div>
@@ -323,8 +332,8 @@
               <div><label>NCM (8-digit) *</label><input id="brNcm" placeholder="8411.91.00"></div>
               <div><label>Import licence / LPCO</label><select id="brLpco"><option value="">— status —</option><option>Not required</option><option>Required – pending</option><option>Obtained</option></select></div>
             </div>
-            <label class="brchk"><input type="checkbox" id="brNcmOk"><b>NCM confirmed by the broker</b> (not assumed from the HS code)</label>
-            <label class="brchk"><input type="checkbox" id="brRegime">Temporary Admission for repair (<b>Aperfeiçoamento Ativo</b>) confirmed</label>
+            <label class="brchk"><input type="checkbox" id="brNcmOk"><b>NCM confirmed by the clearance provider</b> (not assumed from the HS code)</label>
+            <label class="brchk"><input type="checkbox" id="brRegime">Temporary Admission procedure (<b>Aperfeiçoamento Ativo</b>) confirmed by the clearance provider</label>
             <label class="brchk"><input type="checkbox" id="brOutward">Sweden: outward-processing export procedure planned (for the return)</label>
           </div>
 
@@ -342,11 +351,16 @@
           </div>
 
           <div class="brgrp gate"><div class="brgh">5 · Dispatch approval — the gate</div>
-            <label class="brchk"><input type="checkbox" id="brDraftSent">Draft document pack sent to the Brazilian broker</label>
-            <label class="brchk strong"><input type="checkbox" id="brApproved"><b>Broker WRITTEN approval received</b> — cleared to dispatch</label>
+            <label class="brchk"><input type="checkbox" id="brDraftSent">Draft document pack sent to the clearance provider</label>
+            <label class="brchk"><input type="checkbox" id="brDocsAccepted">Clearance provider accepted the documents</label>
+            <label class="brchk strong"><input type="checkbox" id="brApproved"><b>Written approval to dispatch received</b></label>
             <div class="row2">
-              <div><label>Draft sent date</label><input id="brDraftDate" type="date"></div>
-              <div><label>Broker approval date</label><input id="brApprovedDate" type="date"></div>
+              <div><label>Documents sent date</label><input id="brDraftDate" type="date"></div>
+              <div><label>Approval received date</label><input id="brApprovedDate" type="date"></div>
+            </div>
+            <div class="row2">
+              <div><label>Approval reference *</label><input id="brApprovalRef" placeholder="Carrier case / broker reference / email"></div>
+              <div><label>Approved by *</label><input id="brApprovedBy" placeholder="Name and company"></div>
             </div>
           </div>
         </div>
@@ -831,10 +845,11 @@ function amClearManualFields(){
   ['boxDim','weight','netWeight','boxes','freight','insurance','taxrate','handling','carrier','reason',
    'destAirport','usPort','usEntryPort','usReason','usDrawback','usHts','usDeclName','usExportDate',
    'usMfr','usMfrCity','ippcCountry','ippcReg','pkgUnits','pkgType','pkgTreat','pkgDate',
-   'brCnpj','brNcm','brIncoterm','brRepairFac','brReturn','brBroker','brLpco','brValBasis','brDg','brIspm','brDraftDate','brApprovedDate'
+   'brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brLpco','brValBasis','brDg','brIspm','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'
   ].forEach(id=>{ if($(id))$(id).value=''; });
-  ['brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brApproved'].forEach(id=>{ if($(id))$(id).checked=false; });
+  ['brClearAccepted','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>{ if($(id))$(id).checked=false; });
   if($('brTxn'))$('brTxn').selectedIndex=0;
+  if(typeof brToggleClear==='function') brToggleClear();
   if($('pkgList'))$('pkgList').checked=false; if($('usDecls'))$('usDecls').checked=true;
   if($('boxBody'))$('boxBody').innerHTML=''; if($('boxTotals'))$('boxTotals').textContent='';
   if($('palletBody'))$('palletBody').innerHTML='';
@@ -1146,18 +1161,24 @@ function snbn(i){return [i.sn?('S/N '+esc(i.sn)):'',i.bn?('B/N '+esc(i.bn)):''].
 function totals(items){const sub=items.reduce((s,i)=>s+i.qty*i.val,0);const tax=sub*(num('taxrate')/100);return {sub,tax,grand:sub+tax+num('freight')+num('insurance')};}
 // Brazil importer/customs fields for the invoice Details block.
 // ---- Brazil pre-shipment control: state, persistence, invoice lines -------
-const BR_CTL=['brCnpj','brBroker','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brIspm','brRepairFac','brReturn','brDraftSent','brDraftDate','brApproved','brApprovedDate'];
+const BR_CTL=['brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brClearAccepted','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brIspm','brRepairFac','brReturn','brDraftSent','brDocsAccepted','brDraftDate','brApproved','brApprovedDate','brApprovalRef','brApprovedBy'];
 function brGet(id){const e=$(id);return e?(e.type==='checkbox'?e.checked:(e.value||'').trim()):'';}
 function brKey(){const r=($('refNo')?$('refNo').value.trim():'');return r?('brctl:'+r.toUpperCase()):'';}
+// The clearance-provider/contact block only appears once the operator has chosen WHO handles
+// customs clearance (carrier service, importer's broker, internal team, forwarder, other).
+function brToggleClear(){const w=$('brClearWrap');if(w)w.style.display=brGet('brClearBy')?'':'none';}
 // Per-shipment control record keyed by the order reference, so re-opening an order restores
 // everything the operator/broker confirmed (per-viewer localStorage — never leaves the browser).
 function brCtlSave(){const k=brKey();if(!k)return;const o={};BR_CTL.forEach(id=>{const e=$(id);if(e)o[id]=(e.type==='checkbox'?e.checked:e.value);});try{LS.set(k,JSON.stringify(o));}catch(e){}}
-function brCtlRestore(){const k=brKey();if(!k)return;let o;try{o=JSON.parse(LS.get(k)||'null');}catch(e){o=null;}if(!o)return;BR_CTL.forEach(id=>{const e=$(id);if(e&&o[id]!==undefined){if(e.type==='checkbox')e.checked=!!o[id];else e.value=o[id];}});}
+function brCtlRestore(){const k=brKey();if(!k)return;let o;try{o=JSON.parse(LS.get(k)||'null');}catch(e){o=null;}if(!o)return;BR_CTL.forEach(id=>{const e=$(id);if(e&&o[id]!==undefined){if(e.type==='checkbox')e.checked=!!o[id];else e.value=o[id];}});brToggleClear();}
 function brDetails(){
   const L=[];
   if(brGet('brCnpj'))L.push('Importer CNPJ: '+brGet('brCnpj'));
-  if(brGet('brBroker'))L.push('Customs broker: '+brGet('brBroker'));
-  if(brGet('brNcm'))L.push('NCM: '+brGet('brNcm')+(brGet('brNcmOk')?' (broker-confirmed)':''));
+  if(brGet('brCarrier'))L.push('Carrier: '+brGet('brCarrier'));
+  if(brGet('brClearBy'))L.push('Customs clearance: '+brGet('brClearBy'));
+  if(brGet('brClearContact'))L.push('Clearance provider: '+brGet('brClearContact'));
+  if(brGet('brClearRef'))L.push('Clearance ref: '+brGet('brClearRef'));
+  if(brGet('brNcm'))L.push('NCM: '+brGet('brNcm')+(brGet('brNcmOk')?' (clearance-confirmed)':''));
   if(brGet('brIncoterm'))L.push('Incoterm: '+brGet('brIncoterm'));
   if(brGet('brTxn'))L.push('Transaction: '+brGet('brTxn'));
   if(brGet('brRepairFac'))L.push('Repair facility: '+brGet('brRepairFac'));
@@ -1169,13 +1190,13 @@ function brDetails(){
 function brazilDeclaration(){
   const txn=brGet('brTxn')||'Repair & return';
   if(/sale/i.test(txn)){
-    return `<div class="brdecl"><b>PERMANENT EXPORT — SALE</b>This invoice represents a commercial sale to the Brazilian importer. The declared value is the transaction value. Customs procedure: definitive import, subject to confirmation by the importer and its customs broker.</div>`;
+    return `<div class="brdecl"><b>PERMANENT EXPORT — SALE</b>This invoice represents a commercial sale to the Brazilian importer. The declared value is the transaction value. Customs procedure: definitive import, subject to confirmation by the importer and its customs-clearance provider.</div>`;
   }
   const work=/overhaul/i.test(txn)?'inspection, testing, overhaul and repair':'inspection, testing and repair';
   const exch=/exchange/i.test(txn)
-    ? `<span class="pt" style="color:#912;font-style:normal">EXCHANGE / DIFFERENT SERIAL NUMBER: if a different serialized unit is returned, the temporary-admission record must be closed/amended with both customs brokers before the replacement leaves Brazil — do not substitute serials without that agreement.</span>` : '';
+    ? `<span class="pt" style="color:#912;font-style:normal">EXCHANGE / DIFFERENT SERIAL NUMBER: if a different serialized unit is returned, the temporary-admission record must be closed/amended with both customs-clearance providers before the replacement leaves Brazil — do not substitute serials without that agreement.</span>` : '';
   return `<div class="brdecl"><b>TEMPORARY SHIPMENT FOR REPAIR AND RETURN — NO SALE</b>
-    The goods described are temporarily exported from Sweden to Brazil solely for ${work}. Ownership is not transferred; the same serialized component(s) will be re-exported to Sweden after the work. The customs value is declared for customs purposes only and does not represent a sales transaction. Requested Brazilian treatment: Temporary Admission for Inward Processing / Repair (Aperfeiçoamento Ativo), subject to registration by the importer and its customs broker.
+    The goods described are temporarily exported from Sweden to Brazil solely for ${work}. Ownership is not transferred; the same serialized component(s) will be re-exported to Sweden after the work. The customs value is declared for customs purposes only and does not represent a sales transaction. Requested Brazilian treatment: Temporary Admission for Inward Processing / Repair (Aperfeiçoamento Ativo), subject to registration by the importer and its customs-clearance provider.
     <span class="pt">REMESSA TEMPORÁRIA PARA CONSERTO E POSTERIOR REEXPORTAÇÃO — SEM COBERTURA CAMBIAL E SEM TRANSFERÊNCIA DE PROPRIEDADE. VALOR DECLARADO SOMENTE PARA FINS ADUANEIROS.</span>
     ${exch}
   </div>`;
@@ -1578,26 +1599,43 @@ function updateReadiness(){
     else if(AM_ADDRCHECK.warn) issues.push({sev:'warn',txt:'Consignee address differs across orders: '+AM_ADDRCHECK.rows.filter(x=>x[2]==='warn').map(x=>esc(x[0])+' — '+esc(x[1])).join('; ')+'.'});
   }
   // Brazil pre-shipment CONTROL gate — the full document-control checklist. Brazil holds
-  // shipments on any of these; nothing dispatches until the broker approves in writing.
+  // shipments on any of these; nothing dispatches until the customs-clearance provider
+  // accepts the shipment and approves the documents in writing. The carrier (DHL/FedEx/UPS/
+  // forwarder) and the clearance provider may be the SAME company or two different parties,
+  // so they are tracked separately.
   if(region()==='br'){
     const v=id=>brGet(id); const txn=v('brTxn')||'Repair & return'; const sale=/sale/i.test(txn), exchange=/exchange/i.test(txn);
+    const clearBy=v('brClearBy'); const carrierClears=/carrier/i.test(clearBy); const brokerClears=/nominated customs broker/i.test(clearBy);
     if(!v('brCnpj')) issues.push({sev:'block',txt:'Brazil: <b>Importer CNPJ</b> missing — confirm the importer of record.'});
-    if(!v('brBroker')) issues.push({sev:'block',txt:'Brazil: <b>customs broker</b> (despachante) not named.'});
-    if(!v('brSiscomex')) issues.push({sev:'block',txt:'Brazil: importer <b>Siscomex authorization</b> not confirmed.'});
+    if(!v('brCarrier')) issues.push({sev:'block',txt:'Brazil: <b>carrier / transport company</b> not selected.'});
+    if(!clearBy) issues.push({sev:'block',txt:'Brazil: <b>customs-clearance arrangement</b> has not been confirmed — select who handles clearance.'});
+    else if(!v('brClearContact')) issues.push({sev:'block',txt:'Brazil: <b>clearance provider / contact</b> not named.'});
+    // Acceptance of the shipment by whoever clears it.
+    if(clearBy && !v('brClearAccepted')) issues.push({sev:'block',txt:carrierClears
+      ? 'Brazil: the <b>carrier&rsquo;s customs-clearance service</b> has not accepted the shipment.'
+      : 'Brazil: the <b>clearance provider</b> has not accepted the shipment.'});
+    if(!v('brSiscomex')) issues.push({sev:'warn',txt:'Brazil: importer has not confirmed authorising the clearance provider in <b>Siscomex</b> (if required).'});
     if(!v('brNcm')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> (8-digit) not entered.'});
-    else if(!v('brNcmOk')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> not yet confirmed by the broker (not assumed from the HS code).'});
-    if(!sale && !v('brRegime')) issues.push({sev:'block',txt:'Brazil: <b>temporary-admission regime</b> (Aperfeiçoamento Ativo) not confirmed.'});
+    else if(!v('brNcmOk')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> not yet confirmed by the clearance provider (not assumed from the HS code).'});
+    if(!sale && !v('brRegime')) issues.push({sev:'block',txt:'Brazil: <b>temporary-admission regime</b> (Aperfeiçoamento Ativo) not confirmed by the clearance provider.'});
     const tot=items.reduce((s,i)=>s+((i.qty||1)*(i.val||0)),0);
     if(!(tot>0)) issues.push({sev:'block',txt:'Brazil: <b>customs value</b> is zero — declare a defensible value (never €0 / arbitrary nominal).'});
     if(!v('brDg')) issues.push({sev:'block',txt:'Brazil: <b>dangerous-goods assessment</b> not completed.'});
     if(v('brIspm')==='Wood – NOT treated') issues.push({sev:'block',txt:'Brazil: <b>untreated wood</b> packaging — must be ISPM-15 / IPPC treated.'});
-    if(exchange) issues.push({sev:'block',txt:'Brazil: <b>exchange / different S/N</b> — agree the temporary-admission closure with both brokers before shipping a different serial.'});
-    if(!v('brApproved')) issues.push({sev:'block',txt:'Brazil: <b>broker written approval</b> to dispatch not received — do not ship first and clear later.'});
+    if(exchange) issues.push({sev:'block',txt:'Brazil: <b>exchange / different S/N</b> — agree the temporary-admission closure with both customs-clearance providers before shipping a different serial.'});
+    // The dispatch gate — written approval, tailored to who clears.
+    if(!v('brApproved')) issues.push({sev:'block',txt:(brokerClears
+      ? 'Brazil: the <b>importer&rsquo;s nominated customs broker</b> has not approved the documents'
+      : carrierClears ? 'Brazil: the <b>carrier&rsquo;s customs-clearance service</b> has not approved the documents'
+      : 'Brazil: <b>written dispatch approval</b> not received')+' — do not ship first and clear later.'});
+    if(!v('brApprovalRef')) issues.push({sev:'block',txt:'Brazil: <b>approval reference</b> (carrier case / broker reference / email) not recorded.'});
+    if(!v('brApprovedBy')) issues.push({sev:'block',txt:'Brazil: <b>approved by</b> (name and company) not recorded.'});
     if(!v('brIncoterm')) issues.push({sev:'warn',txt:'Brazil: Incoterm not set.'});
     if(!v('brLpco')) issues.push({sev:'warn',txt:'Brazil: import licence / LPCO status not checked.'});
     if(!v('brIspm')) issues.push({sev:'warn',txt:'Brazil: wood-packaging / ISPM-15 status not set.'});
     if(!v('brValBasis')) issues.push({sev:'warn',txt:'Brazil: valuation basis / evidence not noted.'});
-    if(!v('brDraftSent')) issues.push({sev:'warn',txt:'Brazil: draft pack not yet sent to the broker.'});
+    if(!v('brDraftSent')) issues.push({sev:'warn',txt:'Brazil: draft pack not yet sent to the clearance provider.'});
+    if(!v('brDocsAccepted')) issues.push({sev:'warn',txt:'Brazil: clearance provider has not confirmed accepting the documents.'});
     if(!sale && !v('brReturn')) issues.push({sev:'warn',txt:'Brazil: expected return date not set.'});
     if(!sale && !v('brRepairFac')) issues.push({sev:'warn',txt:'Brazil: repair facility not named.'});
     const noWt=items.filter(i=>!i.netwt).length;
@@ -1605,7 +1643,7 @@ function updateReadiness(){
     const noGw=items.filter(i=>!i.grosswt).length;
     if(noGw && !grossTotal()) issues.push({sev:'warn',txt:'Brazil: <b>'+noGw+'</b> part'+(noGw>1?'s have':' has')+' no gross weight (and no package weight entered).'});
     const noWs=items.filter(i=>!i.workscope).length;
-    if(noWs) issues.push({sev:'warn',txt:'Brazil: <b>'+noWs+'</b> line'+(noWs>1?'s have':' has')+' no removal reason / work scope — the broker needs to know why each part is shipping.'});
+    if(noWs) issues.push({sev:'warn',txt:'Brazil: <b>'+noWs+'</b> line'+(noWs>1?'s have':' has')+' no removal reason / work scope — the clearance provider needs to know why each part is shipping.'});
     if(!AM_PHOTOS.filter(p=>p.dataUrl).length) issues.push({sev:'warn',txt:'Brazil: no component <b>photos</b> attached.'});
     brCtlSave();
   }
@@ -1615,7 +1653,7 @@ function updateReadiness(){
   const bg=$('brGate');
   if(bg){ if(region()!=='br'){ bg.style.display='none'; }
     else { bg.style.display='';
-      if(!blockers){ bg.className='brgate ok'; bg.innerHTML='&#10003; <b>BRAZIL CUSTOMS: READY TO DISPATCH</b><div class="sub">All mandatory items confirmed, including the broker&rsquo;s written approval.'+(warns?(' '+warns+' recommended item'+(warns>1?'s':'')+' still open.'):'')+'</div>'; }
+      if(!blockers){ bg.className='brgate ok'; bg.innerHTML='&#10003; <b>BRAZIL CUSTOMS: READY FOR DISPATCH</b><div class="sub">The importer, clearance provider, customs procedure and written dispatch approval are confirmed.'+(warns?(' '+warns+' recommended item'+(warns>1?'s':'')+' still open.'):'')+'</div>'; }
       else { bg.className='brgate block'; bg.innerHTML='&#9940; <b>BRAZIL CUSTOMS: BLOCKED &mdash; do not dispatch</b><div class="sub">'+blockers+' item'+(blockers>1?'s':'')+' must be resolved&nbsp;&mdash; see the checklist below.</div>'; }
     }
   }
@@ -1738,8 +1776,9 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('printBtn').onclick=()=>{render();setTimeout(()=>window.print(),60);};
   $('country').onchange=()=>{updateCountryUI();resolveNearestAirport();render();};
   $('currency').onchange=()=>{LS.set('amapolaCur',cur());render();};
-  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brNcm','brIncoterm','brRepairFac','brReturn','brBroker','brValBasis','brDraftDate','brApprovedDate'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
-  ['brTxn','brLpco','brDg','brIspm','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brApproved'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
+  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
+  ['brCarrier','brClearBy','brClearAccepted','brTxn','brLpco','brDg','brIspm','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
+  if($('brClearBy'))$('brClearBy').addEventListener('change',brToggleClear);
   ['usPort','usExportDate','usEntryPort','usReason','usDrawback','usHts','usDeclName'].forEach(id=>$(id).addEventListener('input',render));
   ['usMfr','usMfrCity'].forEach(id=>$(id).addEventListener('input',function(){this.dataset.touched='1';learnUsManufacturer();render();}));
   ['pkgType','pkgTreat','pkgDate','pkgList','usDecls'].forEach(id=>$(id).addEventListener('change',render));
