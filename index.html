@@ -175,6 +175,12 @@
   label.brchk{display:flex;align-items:flex-start;gap:6px;font-weight:500;text-transform:none;color:var(--ink);margin:5px 0 0;font-size:11.5px;cursor:pointer}
   label.brchk input{width:auto;margin:1px 0 0;flex:0 0 auto}
   label.brchk.strong{font-weight:600}
+  .brwv{border-radius:6px;padding:7px 10px;margin:8px 0 2px;font-size:11px;line-height:1.4;border:1px solid}
+  .brwv.ok{background:#e8f6ee;border-color:#86c9a4;color:#145c38}
+  .brwv.warn{background:#fff6e5;border-color:#e3c489;color:#7a5200}
+  .brwv.block{background:#fbe9e9;border-color:#e0a2a2;color:#912}
+  .brwv.info{background:#eef3f7;border-color:#b9ccda;color:#345}
+  .brwv .art{display:block;margin-top:3px;font-size:10px;opacity:.85}
   .doc .brdecl{border:1px solid #777;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:11px;line-height:1.5;background:#fcfbf9}
   .doc .brdecl b{display:block;margin-bottom:2px}
   .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
@@ -341,8 +347,20 @@
             <label>Customs value basis / evidence</label><input id="brValBasis" placeholder="e.g. stock value / last purchase / insured value — never €0 or an arbitrary nominal">
             <div class="row2">
               <div><label>Dangerous goods *</label><select id="brDg"><option value="">— assess —</option><option>Assessed – not DG</option><option>Assessed – DG declared (DGD attached)</option></select></div>
-              <div><label>Wood packaging (ISPM-15)</label><select id="brIspm"><option value="">— status —</option><option>No wood packaging</option><option>Wood – ISPM-15 / IPPC treated</option><option>Wood – NOT treated</option></select></div>
+              <div><label>Wood packaging type *</label><select id="brWoodType"><option value="">— wood packaging? —</option><option>No wood packaging</option><option>Solid / coniferous wood</option><option>Plywood / processed wood (exempt)</option><option>Mixed (solid + processed)</option></select></div>
             </div>
+            <div id="brWoodWrap" style="display:none">
+              <div class="row2">
+                <div><label>IPPC mark on the solid wood *</label><select id="brIppcMark"><option value="">— IPPC mark status —</option><option>Present &amp; legible (≥2 sides + skid)</option><option>Painted over / illegible</option><option>Missing</option></select></div>
+                <div><label>Crate / skid ID(s)</label><input id="brCrateId" placeholder="e.g. DTX 002 (+ skid)"></div>
+              </div>
+              <div class="row2">
+                <div><label>Crate repaired since last ISPM-15 treatment?</label><select id="brCrateRepaired"><option value="">— repaired? —</option><option>No — unchanged since treatment</option><option>Yes — new wood added</option></select></div>
+                <div><label>Treatment certificate ref (recommended)</label><input id="brWoodCert" placeholder="HT cert / MAPA reg — e.g. SE-1234-HT"></div>
+              </div>
+              <label class="brchk"><input type="checkbox" id="brStampPhoto">IPPC stamps photographed &amp; linked to the crate ID (before export)</label>
+            </div>
+            <div id="brWoodVerdict" class="brwv" style="display:none"></div>
           </div>
 
           <div class="brgrp"><div class="brgh">4 · Repair &amp; return</div>
@@ -845,11 +863,12 @@ function amClearManualFields(){
   ['boxDim','weight','netWeight','boxes','freight','insurance','taxrate','handling','carrier','reason',
    'destAirport','usPort','usEntryPort','usReason','usDrawback','usHts','usDeclName','usExportDate',
    'usMfr','usMfrCity','ippcCountry','ippcReg','pkgUnits','pkgType','pkgTreat','pkgDate',
-   'brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brLpco','brValBasis','brDg','brIspm','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'
+   'brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'
   ].forEach(id=>{ if($(id))$(id).value=''; });
-  ['brClearAccepted','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>{ if($(id))$(id).checked=false; });
+  ['brClearAccepted','brSiscomex','brNcmOk','brRegime','brOutward','brStampPhoto','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>{ if($(id))$(id).checked=false; });
   if($('brTxn'))$('brTxn').selectedIndex=0;
   if(typeof brToggleClear==='function') brToggleClear();
+  if(typeof brWoodRender==='function') brWoodRender();
   if($('pkgList'))$('pkgList').checked=false; if($('usDecls'))$('usDecls').checked=true;
   if($('boxBody'))$('boxBody').innerHTML=''; if($('boxTotals'))$('boxTotals').textContent='';
   if($('palletBody'))$('palletBody').innerHTML='';
@@ -1161,16 +1180,58 @@ function snbn(i){return [i.sn?('S/N '+esc(i.sn)):'',i.bn?('B/N '+esc(i.bn)):''].
 function totals(items){const sub=items.reduce((s,i)=>s+i.qty*i.val,0);const tax=sub*(num('taxrate')/100);return {sub,tax,grand:sub+tax+num('freight')+num('insurance')};}
 // Brazil importer/customs fields for the invoice Details block.
 // ---- Brazil pre-shipment control: state, persistence, invoice lines -------
-const BR_CTL=['brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brClearAccepted','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brIspm','brRepairFac','brReturn','brDraftSent','brDocsAccepted','brDraftDate','brApproved','brApprovedDate','brApprovalRef','brApprovedBy'];
+const BR_CTL=['brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brClearAccepted','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brStampPhoto','brRepairFac','brReturn','brDraftSent','brDocsAccepted','brDraftDate','brApproved','brApprovedDate','brApprovalRef','brApprovedBy'];
 function brGet(id){const e=$(id);return e?(e.type==='checkbox'?e.checked:(e.value||'').trim()):'';}
 function brKey(){const r=($('refNo')?$('refNo').value.trim():'');return r?('brctl:'+r.toUpperCase()):'';}
 // The clearance-provider/contact block only appears once the operator has chosen WHO handles
 // customs clearance (carrier service, importer's broker, internal team, forwarder, other).
 function brToggleClear(){const w=$('brClearWrap');if(w)w.style.display=brGet('brClearBy')?'':'none';}
+// --- Brazil wood-packaging assessment (MAPA Ordinance 514/2022 — ISPM-15 / IPPC) -----------
+// Corrects the common misconception that a wooden crate must be re-fumigated for EVERY import.
+// Under MAPA 514/2022: ISPM-15 treatment does NOT expire (art. 17) — a reusable crate with an
+// intact, legible IPPC mark that has not been repaired may be reused as-is; each new piece of
+// wood added in a repair must be treated + marked again (art. 18); plywood & other processed
+// wood are EXEMPT (art. 4); a legible IPPC mark attests compliance and a separate treatment
+// certificate is not legally required (art. 29 §2); a missing/illegible mark is a non-compliance
+// that bars entry — re-treat + re-stamp, or release the goods separated from the packaging
+// (arts. 33, 34, 37, 40). This function encodes that decision from the operator's inputs.
+function brWoodAssess(){
+  const t=brGet('brWoodType'); if(!t) return null;
+  if(t==='No wood packaging') return {sev:'info',msg:'No wood packaging — ISPM-15 / IPPC marking is not applicable to this shipment.'};
+  if(t==='Plywood / processed wood (exempt)') return {sev:'ok',msg:'<b>Exempt.</b> Plywood, OSB and other processed / engineered wood are <b>exempt</b> — no ISPM-15 heat treatment and no IPPC mark are required.',art:'MAPA Ordinance 514/2022, art. 4.'};
+  const mixed=t==='Mixed (solid + processed)';
+  const pre=mixed?'The processed-wood parts are exempt (art. 4); the <b>solid</b> wood must carry a legible IPPC mark. ':'';
+  const mk=brGet('brIppcMark'), rep=brGet('brCrateRepaired');
+  if(mk==='Missing'||mk==='Painted over / illegible')
+    return {sev:'block',msg:pre+'<b>IPPC mark '+(mk==='Missing'?'missing':'not legible')+'.</b> The crate must be <b>heat-treated (HT) and re-stamped in Sweden</b> before shipment — or the goods released separated from the packaging. Non-compliant packaging is refused entry / returned / destroyed, at the importer’s cost.',art:'MAPA 514/2022, arts. 33, 34, 37, 40.'};
+  if(!mk) return {sev:'warn',msg:pre+'Confirm the <b>IPPC mark status</b> on the solid wood (present &amp; legible, painted-over, or missing).'};
+  if(rep==='Yes — new wood added')
+    return {sev:'warn',msg:pre+'Mark present, but the crate was <b>repaired</b> — each <b>new</b> piece of wood must be ISPM-15 treated and carry its <b>own</b> IPPC mark. Confirm before shipping.',art:'MAPA 514/2022, art. 18.'};
+  if(rep==='No — unchanged since treatment')
+    return {sev:'ok',msg:pre+'<b>No re-treatment needed.</b> ISPM-15 treatment does <b>not</b> expire — a reusable crate with an intact, legible IPPC mark that has not been repaired may be reused as-is. The compliant mark attests compliance; a separate treatment certificate is not legally required.',art:'MAPA 514/2022, arts. 17, 29 §2.'};
+  return {sev:'warn',msg:pre+'Mark present — confirm whether the crate was <b>repaired</b> since treatment (a repair requires re-marking the new wood).',art:'MAPA 514/2022, art. 18.'};
+}
+function brWoodRender(){
+  const t=brGet('brWoodType');
+  const wrap=$('brWoodWrap'); if(wrap) wrap.style.display=(t==='Solid / coniferous wood'||t==='Mixed (solid + processed)')?'':'none';
+  const a=brWoodAssess(), box=$('brWoodVerdict');
+  if(box){ if(!a){ box.style.display='none'; box.className='brwv'; box.innerHTML=''; }
+    else { box.style.display=''; box.className='brwv '+a.sev; box.innerHTML=a.msg+(a.art?('<span class="art">'+a.art+'</span>'):''); } }
+}
+// A compact wood-packaging statement for the Brazil shipping documents, from the assessment.
+function brWoodStatement(){
+  if(region()!=='br') return '';
+  const a=brWoodAssess(); if(!a||a.sev==='info') return '';
+  const plain=a.msg.replace(/<[^>]+>/g,'');
+  let extra=''; const id=brGet('brCrateId'), cert=brGet('brWoodCert');
+  if(id) extra+=' Crate / skid ID: '+esc(id)+'.';
+  if(cert) extra+=' Treatment certificate: '+esc(cert)+'.';
+  return '<div class="brdecl"><b>WOOD PACKAGING — ISPM-15 / IPPC (Brazil · MAPA Ordinance 514/2022)</b>'+plain+extra+(a.art?(' ('+esc(a.art)+')'):'')+'</div>';
+}
 // Per-shipment control record keyed by the order reference, so re-opening an order restores
 // everything the operator/broker confirmed (per-viewer localStorage — never leaves the browser).
 function brCtlSave(){const k=brKey();if(!k)return;const o={};BR_CTL.forEach(id=>{const e=$(id);if(e)o[id]=(e.type==='checkbox'?e.checked:e.value);});try{LS.set(k,JSON.stringify(o));}catch(e){}}
-function brCtlRestore(){const k=brKey();if(!k)return;let o;try{o=JSON.parse(LS.get(k)||'null');}catch(e){o=null;}if(!o)return;BR_CTL.forEach(id=>{const e=$(id);if(e&&o[id]!==undefined){if(e.type==='checkbox')e.checked=!!o[id];else e.value=o[id];}});brToggleClear();}
+function brCtlRestore(){const k=brKey();if(!k)return;let o;try{o=JSON.parse(LS.get(k)||'null');}catch(e){o=null;}if(!o)return;BR_CTL.forEach(id=>{const e=$(id);if(e&&o[id]!==undefined){if(e.type==='checkbox')e.checked=!!o[id];else e.value=o[id];}});brToggleClear();brWoodRender();}
 function brDetails(){
   const L=[];
   if(brGet('brCnpj'))L.push('Importer CNPJ: '+brGet('brCnpj'));
@@ -1237,6 +1298,7 @@ Currency: ${cur()}${brazil?brDetails():''}</div></td>
       <tr class="grand"><td>TOTAL</td><td class="r">${money(t.grand)}</td></tr>
     </table>
     ${brazil?brazilDeclaration():''}
+    ${brazil?brWoodStatement():''}
     <div class="reason">Reason for export: ${esc($('reason').value)||"Aircraft parts for repair and return"}</div>
     <div class="sigblock">
       <div class="cert">I certify that the information given above is true and correct.</div>
@@ -1313,6 +1375,7 @@ function packingList(items){
       <tr class="grand"><td>Gross weight${sumGrossParts>0?' (sum of parts)':(gw?' (packages)':'')}</td><td class="r">${sumGrossParts>0?(sumGrossParts.toFixed(2)+' kg'):(gw?gw.toFixed(1)+' kg':'&mdash;')}</td></tr>
     </table>
     ${$('pkgType').value?`<div class="meta">Packaging: ${esc($('pkgType').value)}${$('pkgTreat').value==='HT'?' — Heat treated (HT), ISPM 15':($('pkgTreat').value==='MB'?' — Fumigated (MB), ISPM 15':'')}</div>`:''}
+    ${brWoodStatement()}
     <div class="sigblock"><div class="fld"><div class="v" style="min-height:46px">${sigTag(46)}</div><div class="cap">${byName()?("<b>"+esc(byName())+"</b>"):"Authorised signature"}${byTitle()?(" &mdash; "+esc(byTitle())):""}<br>${esc(SENDER.company)} &nbsp;·&nbsp; Date: ${fmtDate($('invDate').value)}</div></div></div>
   </div>`;
 }
@@ -1621,7 +1684,21 @@ function updateReadiness(){
     const tot=items.reduce((s,i)=>s+((i.qty||1)*(i.val||0)),0);
     if(!(tot>0)) issues.push({sev:'block',txt:'Brazil: <b>customs value</b> is zero — declare a defensible value (never €0 / arbitrary nominal).'});
     if(!v('brDg')) issues.push({sev:'block',txt:'Brazil: <b>dangerous-goods assessment</b> not completed.'});
-    if(v('brIspm')==='Wood – NOT treated') issues.push({sev:'block',txt:'Brazil: <b>untreated wood</b> packaging — must be ISPM-15 / IPPC treated.'});
+    // Wood packaging — MAPA Ordinance 514/2022 (ISPM-15 / IPPC). Plywood & processed wood are
+    // exempt (art. 4); a reusable crate with an intact legible mark needs no re-treatment (art.
+    // 17); a missing/illegible mark bars entry until re-treated + re-stamped (arts. 33-34, 37).
+    brWoodRender();
+    const wt=v('brWoodType'), solidWood=(wt==='Solid / coniferous wood'||wt==='Mixed (solid + processed)');
+    if(!wt) issues.push({sev:'warn',txt:'Brazil: <b>wood-packaging type</b> not set — solid wood needs a legible IPPC mark; plywood / processed wood is exempt (MAPA 514/2022 art. 4).'});
+    if(solidWood){
+      const mk=v('brIppcMark');
+      if(mk==='Missing'||mk==='Painted over / illegible') issues.push({sev:'block',txt:'Brazil: wood packaging <b>IPPC mark '+(mk==='Missing'?'missing':'illegible')+'</b> — heat-treat (HT) &amp; re-stamp in Sweden before shipment, or release the goods separated from the packaging (MAPA 514/2022 art. 33-34, 37).'});
+      else if(!mk) issues.push({sev:'warn',txt:'Brazil: <b>IPPC mark status</b> on the solid wood not confirmed.'});
+      else if(v('brCrateRepaired')==='Yes — new wood added') issues.push({sev:'warn',txt:'Brazil: crate was <b>repaired</b> — each new board must be ISPM-15 treated and carry its own IPPC mark (MAPA 514/2022 art. 18); confirm before shipping.'});
+      else if(!v('brCrateRepaired')) issues.push({sev:'warn',txt:'Brazil: confirm whether the crate was <b>repaired</b> since its ISPM-15 treatment (a reusable unaltered crate needs no re-treatment — art. 17).'});
+      if(!v('brStampPhoto')) issues.push({sev:'warn',txt:'Brazil: <b>photograph the IPPC stamps</b> and link them to the crate ID before export (recommended).'});
+      if(!v('brWoodCert')) issues.push({sev:'warn',txt:'Brazil: <b>treatment certificate</b> not referenced — not legally required, but carry it with the documents (the inspector may ask).'});
+    }
     if(exchange) issues.push({sev:'block',txt:'Brazil: <b>exchange / different S/N</b> — agree the temporary-admission closure with both customs-clearance providers before shipping a different serial.'});
     // The dispatch gate — written approval, tailored to who clears.
     if(!v('brApproved')) issues.push({sev:'block',txt:(brokerClears
@@ -1632,7 +1709,6 @@ function updateReadiness(){
     if(!v('brApprovedBy')) issues.push({sev:'block',txt:'Brazil: <b>approved by</b> (name and company) not recorded.'});
     if(!v('brIncoterm')) issues.push({sev:'warn',txt:'Brazil: Incoterm not set.'});
     if(!v('brLpco')) issues.push({sev:'warn',txt:'Brazil: import licence / LPCO status not checked.'});
-    if(!v('brIspm')) issues.push({sev:'warn',txt:'Brazil: wood-packaging / ISPM-15 status not set.'});
     if(!v('brValBasis')) issues.push({sev:'warn',txt:'Brazil: valuation basis / evidence not noted.'});
     if(!v('brDraftSent')) issues.push({sev:'warn',txt:'Brazil: draft pack not yet sent to the clearance provider.'});
     if(!v('brDocsAccepted')) issues.push({sev:'warn',txt:'Brazil: clearance provider has not confirmed accepting the documents.'});
@@ -1776,8 +1852,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('printBtn').onclick=()=>{render();setTimeout(()=>window.print(),60);};
   $('country').onchange=()=>{updateCountryUI();resolveNearestAirport();render();};
   $('currency').onchange=()=>{LS.set('amapolaCur',cur());render();};
-  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
-  ['brCarrier','brClearBy','brClearAccepted','brTxn','brLpco','brDg','brIspm','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
+  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brCrateId','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
+  ['brCarrier','brClearBy','brClearAccepted','brTxn','brLpco','brDg','brWoodType','brIppcMark','brCrateRepaired','brStampPhoto','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
   if($('brClearBy'))$('brClearBy').addEventListener('change',brToggleClear);
   ['usPort','usExportDate','usEntryPort','usReason','usDrawback','usHts','usDeclName'].forEach(id=>$(id).addEventListener('input',render));
   ['usMfr','usMfrCity'].forEach(id=>$(id).addEventListener('input',function(){this.dataset.touched='1';learnUsManufacturer();render();}));
