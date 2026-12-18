@@ -190,6 +190,11 @@
   details.plygrp>label{padding:0 8px}
   details.plygrp>input,details.plygrp>select,details.plygrp>textarea{width:calc(100% - 16px);margin:0 8px 4px}
   details.plygrp>textarea{resize:vertical;min-height:34px}
+  .allocrow{border:1px solid #d7e0e8;border-radius:6px;padding:7px 9px;margin:6px 0;background:#f7fafc}
+  .allocrow .alabel{font-size:11.5px;font-weight:600;color:#23323f;margin-bottom:3px}
+  .allocrow label{font-size:10px;color:#667;margin:0 0 2px}
+  .allocrow .atot{width:120px}
+  .allocrow .astat{font-size:11px;font-weight:600}
   .doc .brdecl{border:1px solid #777;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:11px;line-height:1.5;background:#fcfbf9}
   .doc .brdecl b{display:block;margin-bottom:2px}
   .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
@@ -286,6 +291,11 @@
         <button class="btn ghost sm addrow" id="copyVal" title="Copy the first unit price into every row">↓ Same price for all</button>
         <button class="btn ghost sm addrow" id="fillBtn" title="Fill manufacturer, origin and handling airport">✨ Smart fill (manufacturer &amp; airport)</button>
         <div class="hint" id="fillStatus"></div>
+        <div id="allocWrap" style="display:none;margin-top:10px;border-top:1px dashed #cdd7df;padding-top:8px">
+          <div style="font-size:11px;font-weight:700;color:#0f3a57;text-transform:uppercase;letter-spacing:.03em">Assembly value — spread a total across its parts</div>
+          <div class="hint" style="margin-top:2px;text-transform:none;font-weight:400">When an order item is a complete assembly with one declared value (e.g. an engine at 50 000), enter that total and NEXORA fills each component line’s price so they <b>sum back to exactly the total</b> — weighted by the prices it knows, equal share for the rest. Each order item is handled on its own; different order items are never pooled.</div>
+          <div id="allocBody"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -632,10 +642,15 @@ function addRow(d){
   tr.querySelector('.pn').value=d.pn||''; tr.querySelector('.sn').value=d.sn||''; tr.querySelector('.bn').value=d.bn||'';
   tr.querySelector('.desc').value=d.desc||''; tr.querySelector('.hs').value=d.hs||''; tr.querySelector('.origin').value=d.origin||''; tr.querySelector('.qty').value=d.qty||''; tr.querySelector('.nw').value=d.netwt||''; tr.querySelector('.gw').value=d.grosswt||''; tr.querySelector('.rr').value=d.workscope||''; tr.querySelector('.val').value=d.val||'';
   tr.dataset.mfr=d.mfr||''; tr.dataset.city=d.city||''; tr.dataset.src=d.src||'manual'; tr.dataset.condition=d.condition||'';
+  // Assembly grouping (order item) + known reference value, for value allocation. `group` keeps
+  // each order item's components together and apart from other order items; `refval` is the price
+  // NEXORA knows for this part (AMICOS proforma / learned library / operator-typed) — the weight.
+  tr.dataset.group=d.group||''; tr.dataset.grouplabel=d.grouplabel||''; tr.dataset.refval=(d.refval!=null&&d.refval!=='')?(''+d.refval):'';
   tr.querySelector('.del').onclick=()=>{tr.remove();render();};
   tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{
-    if(i.classList.contains('pn'))autoFromLib(tr);
+    if(i.classList.contains('pn')){autoFromLib(tr);}
     if(i.classList.contains('hs')||i.classList.contains('origin'))rememberRow(tr);
+    if(i.classList.contains('val')){ const pv=parseFloat(i.value); tr.dataset.refval=(isFinite(pv)&&pv>0)?i.value.trim():''; tr.dataset.alloc=''; rememberRowVal(tr); }
     render();
   }));
   $('itemBody').appendChild(tr);
@@ -647,8 +662,19 @@ function autoFromLib(tr){
     if(!tr.querySelector('.origin').value)tr.querySelector('.origin').value=hit.origin||'';
     if(!tr.querySelector('.hs').value)tr.querySelector('.hs').value=hit.hs||'';
     tr.dataset.mfr=hit.mfr||tr.dataset.mfr; tr.dataset.city=hit.city||tr.dataset.city;
+    // Seed the allocation weight from the library's learned reference price (only if we have no
+    // AMICOS/operator value yet) — this is how NEXORA "knows the values" across shipments.
+    if(!tr.dataset.refval && hit.refval) tr.dataset.refval=''+hit.refval;
     if(region()==='usa'){if(!$('usMfr').value)$('usMfr').value=hit.mfr||'';if(!$('usMfrCity').value)$('usMfrCity').value=hit.city||'';}
   }
+}
+// Learn an operator-typed unit price back into the parts library as this P/N's reference value,
+// so future assembly allocations can weight by it. Per-browser, never sent anywhere.
+function rememberRowVal(tr){
+  const pn=(tr.querySelector('.pn').value||'').toUpperCase().trim(); if(!pn) return;
+  const v=parseFloat(tr.querySelector('.val').value); if(!(isFinite(v)&&v>0)) return;
+  const lib=loadLib(), cur=lib[pn]||{};
+  if(cur.refval!==v){ lib[pn]=Object.assign({},cur,{refval:v}); saveLib(lib); }
 }
 // AMICOS country codes -> readable country names for the customs "origin" field.
 const AM_CO={USA:'United States',US:'United States',CA:'Canada',CAN:'Canada',GB:'United Kingdom',UK:'United Kingdom','GREAT BRITAIN':'United Kingdom',FR:'France',DE:'Germany',GER:'Germany',SE:'Sweden',NO:'Norway',DK:'Denmark',FI:'Finland',NL:'Holland',CH:'Switzerland',IT:'Italy',ES:'Spain',BE:'Belgium',AT:'Austria',IE:'Ireland',IL:'Israel',SG:'Singapore',JP:'Japan',BR:'Brazil'};
@@ -704,8 +730,91 @@ function getItems(){
     qty:parseFloat(tr.querySelector('.qty').value)||1,val:parseFloat(tr.querySelector('.val').value)||0,
     netwt:parseFloat(tr.querySelector('.nw').value)||0,grosswt:parseFloat(tr.querySelector('.gw').value)||0,
     workscope:tr.querySelector('.rr').value.trim(),condition:tr.dataset.condition||'',
-    mfr:tr.dataset.mfr||'',city:tr.dataset.city||''
+    mfr:tr.dataset.mfr||'',city:tr.dataset.city||'',
+    group:tr.dataset.group||'',grouplabel:tr.dataset.grouplabel||''
   })).filter(i=>i.pn||i.sn||i.bn||i.desc||i.val);
+}
+// ============================================================================
+// ASSEMBLY VALUE ALLOCATION — spread one declared total across an order item's
+// component lines so they sum back to EXACTLY that total. Weighted by the price
+// NEXORA knows per part (AMICOS proforma / learned library / operator-typed);
+// parts with no known price share the remainder evenly. Each order ITEM is
+// allocated on its own — lines from different order items are never pooled.
+// ============================================================================
+function allocKey(){ return 'amapolaAlloc:'+((($('refNo')&&$('refNo').value)||'').trim().toUpperCase()||'_'); }
+function allocLoad(){ try{return JSON.parse(LS.get(allocKey())||'{}')||{};}catch(e){return {};} }
+function allocSaveMap(m){ try{LS.set(allocKey(), JSON.stringify(m));}catch(e){} }
+function rowGroups(){
+  const g={}, order=[];
+  [...$('itemBody').querySelectorAll('tr')].forEach(tr=>{
+    const k=tr.dataset.group||'';
+    if(!g[k]){ g[k]={key:k,label:tr.dataset.grouplabel||'',rows:[]}; order.push(k); }
+    g[k].rows.push(tr);
+  });
+  return {g,order};
+}
+function rowRef(tr){ const v=parseFloat(tr.dataset.refval); return (isFinite(v)&&v>0)?v:0; }
+// Distribute `total` across `rows`, weighted by each row's known reference value; unknown rows get
+// the mean of the known weights (if none are known, equal split). Rounded to cents, with the
+// residual placed on the largest line so the sum is exact to the penny.
+function allocateGroup(rows,total){
+  total=parseFloat(total); if(!isFinite(total)||total<=0||!rows.length) return false;
+  let w=rows.map(rowRef);
+  const known=w.filter(x=>x>0);
+  if(!known.length){ w=rows.map(()=>1); }
+  else { const mean=known.reduce((a,b)=>a+b,0)/known.length; w=w.map(x=>x>0?x:mean); }
+  const sw=w.reduce((a,b)=>a+b,0)||rows.length;
+  const alloc=w.map(x=>Math.round((total*x/sw)*100)/100);
+  let diff=Math.round((total-alloc.reduce((a,b)=>a+b,0))*100)/100;
+  let bi=0; alloc.forEach((x,i)=>{ if(x>alloc[bi]) bi=i; });
+  alloc[bi]=Math.round((alloc[bi]+diff)*100)/100;
+  rows.forEach((tr,i)=>{ tr.querySelector('.val').value=alloc[i]; tr.dataset.alloc='1'; });
+  return true;
+}
+let _allocSig='';
+function renderAllocPanel(){
+  const host=$('allocBody'), wrap=$('allocWrap'); if(!host||!wrap) return;
+  const rowsTotal=$('itemBody').querySelectorAll('tr').length;
+  if(!rowsTotal){ host.innerHTML=''; _allocSig=''; wrap.style.display='none'; return; }
+  const {g,order}=rowGroups();
+  // Only worth showing when at least one order item has 2+ component lines to spread a value over.
+  const multi=order.some(k=>g[k].rows.length>1);
+  if(!multi){ host.innerHTML=''; _allocSig=''; wrap.style.display='none'; return; }
+  wrap.style.display='';
+  const sig=order.map(k=>k+':'+g[k].rows.length).join('|');
+  const totals=allocLoad();
+  if(sig!==_allocSig){
+    _allocSig=sig;
+    host.innerHTML=order.map(k=>{
+      const grp=g[k], label=grp.label||(k||'Line items'), tv=(totals[k]!=null?totals[k]:'');
+      return '<div class="allocrow" data-k="'+esc(k)+'">'
+        +'<div class="alabel">'+esc(label)+' <span class="hint" style="text-transform:none;font-weight:400">('+grp.rows.length+' line'+(grp.rows.length>1?'s':'')+')</span></div>'
+        +'<label>Declared total (assembly value)</label>'
+        +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+        +'<input class="atot" inputmode="decimal" placeholder="e.g. 50000" value="'+esc(''+tv)+'">'
+        +'<button class="btn ghost sm aalloc" type="button">Allocate</button>'
+        +'<span class="astat"></span></div></div>';
+    }).join('');
+    host.querySelectorAll('.allocrow').forEach(div=>{
+      const k=div.dataset.k, inp=div.querySelector('.atot');
+      const doIt=()=>{ const m=allocLoad(), v=inp.value.trim(); if(v==='')delete m[k]; else m[k]=v; allocSaveMap(m);
+        const grp=rowGroups().g[k]; if(grp&&v!=='') allocateGroup(grp.rows,v); render(); };
+      div.querySelector('.aalloc').onclick=doIt;
+      inp.addEventListener('change',doIt);
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); doIt(); } });
+    });
+  }
+  // Always refresh the live sum / match status (no rebuild, so typing keeps focus).
+  const cc=(typeof cur==='function'?cur():'');
+  host.querySelectorAll('.allocrow').forEach(div=>{
+    const grp=rowGroups().g[div.dataset.k]; if(!grp) return;
+    const sum=grp.rows.reduce((a,tr)=>a+(parseFloat(tr.querySelector('.val').value)||0),0);
+    const tv=parseFloat(div.querySelector('.atot').value), st=div.querySelector('.astat');
+    if(isFinite(tv)&&tv>0){ const ok=Math.abs(sum-tv)<0.005;
+      st.innerHTML=ok?('<span style="color:#145c38">✓ parts sum to '+cc+' '+sum.toFixed(2)+'</span>')
+                     :('<span style="color:#912">parts sum '+cc+' '+sum.toFixed(2)+' ≠ '+tv.toFixed(2)+' — click Allocate</span>'); }
+    else { st.innerHTML='<span style="color:#667">parts sum '+cc+' '+sum.toFixed(2)+'</span>'; }
+  });
 }
 
 /* ============================================================================
@@ -974,8 +1083,16 @@ function applyShipments(list, fresh){
   $('itemBody').innerHTML='';
   let n=0;
   list.forEach(d=>(d.lines||[]).forEach(l=>{
+    // Group every line by its order ITEM so one order item's components stay together and apart
+    // from other order items / other orders (never pooled). refval = the price AMICOS already
+    // holds for this line, used as the allocation weight.
+    const oid=(d.order_no!=null?(''+d.order_no):(d.label||''));
+    const ino=(l.item_no!=null?l.item_no:1);
+    const gkey=(d.order_type||'')+'/'+oid+'#'+ino;
+    const glabel=((d.order_type||'')+' '+oid).trim()+' · item '+ino;
     const tr=addRow({pn:l.part_no,sn:l.serial_no,bn:l.batch_no,desc:l.description,qty:(l.qty||''),
                      val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),
+                     group:gkey,grouplabel:glabel,refval:(l.unit_value!=null?l.unit_value:''),
                      workscope:(l.workscope||amWorkScope(d,l)||''),src:'amicos'});   // proforma value + condition from AMICOS; removal reason / work scope seeded from the order, all editable
     autoFromLib(tr);                                              // 1) parts library (authoritative seed / learned)
     amVendorFill(tr,l);                                          // 2) AMICOS vendor + ATA fallback (verify-grade) — fills mfr / origin / engine-HS
@@ -995,6 +1112,8 @@ function applyShipments(list, fresh){
   let nb=$('amNotes');
   if(!nb && $('amStatus')){ nb=document.createElement('div'); nb.id='amNotes'; nb.className='amnote'; $('amStatus').parentNode.insertBefore(nb,$('amStatus')); }
   if(nb){ nb.textContent=notes.join('\n\n'); nb.style.display=notes.length?'':'none'; }
+  // Re-apply any saved assembly allocation for this order, so reloading restores the per-part split.
+  try{ const am=allocLoad(), gg=rowGroups().g; Object.keys(am).forEach(k=>{ if(gg[k]) allocateGroup(gg[k].rows, am[k]); }); }catch(e){}
   render();
 }
 
@@ -1959,7 +2078,7 @@ function renderDoc(){
 }
 // render() draws the document preview, then refreshes the carrier-booking guidance so it
 // stays in step on every path — including the EU "AWB only" case, which returns early above.
-function render(){ renderDoc(); if(typeof updateBooking==='function') updateBooking(); if(typeof updateReadiness==='function') updateReadiness(); }
+function render(){ renderDoc(); if(typeof updateBooking==='function') updateBooking(); if(typeof updateReadiness==='function') updateReadiness(); if(typeof renderAllocPanel==='function') renderAllocPanel(); }
 
 // ============================================================================
 // ADVANCED — Shipment readiness & exception engine (additive, safety-first).
