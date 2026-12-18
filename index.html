@@ -1113,9 +1113,14 @@ function applyShipments(list, fresh){
     const ino=(l.item_no!=null?l.item_no:1);
     const gkey=(d.order_type||'')+'/'+oid+'#'+ino;
     const glabel=((d.order_type||'')+' '+oid).trim()+' · item '+ino;
+    // refval = the component's own AMICOS value (stock/serial price) — the WEIGHT for spreading the
+    // assembly's one declared total across its parts by real worth (falls back to the declared value
+    // when AMICOS has no separate component value, e.g. SO/SM lines). val = the declared proforma, which
+    // the auto-split uses to detect the assembly total. Unknown-weight lines are averaged in.
     const tr=addRow({pn:l.part_no,sn:l.serial_no,bn:l.batch_no,desc:l.description,qty:(l.qty||''),
                      val:(l.unit_value!=null?l.unit_value:''),condition:(l.condition||''),
-                     group:gkey,grouplabel:glabel,refval:(l.unit_value!=null?l.unit_value:''),
+                     group:gkey,grouplabel:glabel,
+                     refval:(l.amicos_value!=null?l.amicos_value:(l.unit_value!=null?l.unit_value:'')),
                      workscope:(l.workscope||amWorkScope(d,l)||''),src:'amicos'});   // proforma value + condition from AMICOS; removal reason / work scope seeded from the order, all editable
     autoFromLib(tr);                                              // 1) parts library (authoritative seed / learned)
     amVendorFill(tr,l);                                          // 2) AMICOS vendor + ATA fallback (verify-grade) — fills mfr / origin / engine-HS
