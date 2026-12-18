@@ -771,6 +771,28 @@ function allocateGroup(rows,total){
   rows.forEach((tr,i)=>{ tr.querySelector('.val').value=alloc[i]; tr.dataset.alloc='1'; });
   return true;
 }
+// Auto-detect the assembly total and split it, so the operator never has to touch a button:
+// when an order item's whole value sits on ONE line (the engine/header line — e.g. 50 000 from
+// the AMICOS proforma) while the component lines are 0, treat that single figure as the DECLARED
+// TOTAL and spread it across EVERY line so they sum back to it. Runs on load. A group whose lines
+// already carry several prices is left alone (nothing to disambiguate). The operator can always
+// override the total in the panel afterwards.
+function autoSeedAllocTotals(){
+  const {g,order}=rowGroups(); const saved=allocLoad(); let changed=false;
+  order.forEach(k=>{
+    const grp=g[k]; if(grp.rows.length<2) return;
+    if(saved[k]!=null && (''+saved[k]).trim()!=='') return;   // an operator/earlier total always wins
+    const vals=grp.rows.map(tr=>parseFloat(tr.querySelector('.val').value)||0);
+    const pos=vals.filter(v=>v>0), zeros=vals.filter(v=>v===0);
+    if(pos.length===1 && zeros.length>=1){
+      const idx=vals.findIndex(v=>v>0), total=vals[idx];
+      grp.rows[idx].dataset.refval='';   // that figure was the ASSEMBLY TOTAL, not this line's own price
+      saved[k]=''+total; changed=true;
+      allocateGroup(grp.rows,total);
+    }
+  });
+  if(changed) allocSaveMap(saved);
+}
 let _allocSig='';
 function renderAllocPanel(){
   const host=$('allocBody'), wrap=$('allocWrap'); if(!host||!wrap) return;
@@ -782,6 +804,7 @@ function renderAllocPanel(){
   if(!multi){ host.innerHTML=''; _allocSig=''; wrap.style.display='none'; return; }
   wrap.style.display='';
   const sig=order.map(k=>k+':'+g[k].rows.length).join('|');
+  if(sig!==_allocSig){ try{ autoSeedAllocTotals(); }catch(e){} }  // first time this group set appears: auto-split a single declared value
   const totals=allocLoad();
   if(sig!==_allocSig){
     _allocSig=sig;
@@ -1112,8 +1135,9 @@ function applyShipments(list, fresh){
   let nb=$('amNotes');
   if(!nb && $('amStatus')){ nb=document.createElement('div'); nb.id='amNotes'; nb.className='amnote'; $('amStatus').parentNode.insertBefore(nb,$('amStatus')); }
   if(nb){ nb.textContent=notes.join('\n\n'); nb.style.display=notes.length?'':'none'; }
-  // Re-apply any saved assembly allocation for this order, so reloading restores the per-part split.
-  try{ const am=allocLoad(), gg=rowGroups().g; Object.keys(am).forEach(k=>{ if(gg[k]) allocateGroup(gg[k].rows, am[k]); }); }catch(e){}
+  // Re-apply any saved assembly allocation for this order, then auto-detect & split any order item
+  // whose whole value arrived on one line (so component lines never stay at 0.00).
+  try{ const am=allocLoad(), gg=rowGroups().g; Object.keys(am).forEach(k=>{ if(gg[k]) allocateGroup(gg[k].rows, am[k]); }); autoSeedAllocTotals(); }catch(e){}
   render();
 }
 
