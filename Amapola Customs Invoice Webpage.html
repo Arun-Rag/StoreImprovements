@@ -361,6 +361,50 @@
               <label class="brchk"><input type="checkbox" id="brStampPhoto">IPPC stamps photographed &amp; linked to the crate ID (before export)</label>
             </div>
             <div id="brWoodVerdict" class="brwv" style="display:none"></div>
+            <div id="plyWrap" style="display:none;margin-top:8px;border-top:1px dashed #d6a6c6;padding-top:8px">
+              <div class="brgh" style="margin:0 0 2px">Plywood packaging certificate (MAPA art. 4 exemption)</div>
+              <div class="hint" style="margin-top:0;text-transform:none;font-weight:400">Plywood is exempt, but Brazil wants Amapola to <b>prove it checked & verified</b> the packaging. Fill the material facts and tick the verification checks — NEXORA then issues the <b>Plywood Packaging Certificate of Conformity</b> (its own printable page below).</div>
+              <div class="row2">
+                <div><label>Certificate no.</label><input id="plyCertNo" placeholder="auto: RO-…-PLY-01"></div>
+                <div><label>Box ID(s) &amp; count</label><input id="plyBoxId" placeholder="e.g. DTX-PLY-01 / 1"></div>
+              </div>
+              <div class="row2">
+                <div><label>Plywood manufacturer</label><input id="plyMfr" placeholder="legal name / factory"></div>
+                <div><label>Product / grade / standard</label><input id="plyGrade" placeholder="e.g. EN 13986 EXT birch ply"></div>
+              </div>
+              <div class="row2">
+                <div><label>Panel thickness (mm)</label><input id="plyThk" placeholder="e.g. 12 / 15 / 18"></div>
+                <div><label>Construction (plies / veneer / species)</label><input id="plyConstr" placeholder="e.g. 9-ply birch, cross-grain"></div>
+              </div>
+              <div class="row2">
+                <div><label>Adhesive / bond (glue·heat·pressure)</label><input id="plyBond" placeholder="e.g. WBP phenolic, hot-pressed"></div>
+                <div><label>Surface finish</label><input id="plyFinish" placeholder="coated / painted / untreated / sealed"></div>
+              </div>
+              <div class="row2">
+                <div><label>Supplier lot / traceability</label><input id="plyLot" placeholder="lot / batch / supplier invoice"></div>
+                <div><label>Box external dims (L×W×H)</label><input id="plyDims" placeholder="auto from packages, or e.g. 120×80×90 cm"></div>
+              </div>
+              <label>Solid-wood components (runners / blocks / skids / dunnage)</label>
+              <input id="plySolidParts" placeholder="None — wholly plywood  ·  or list every solid-wood part (each needs its own IPPC mark, art. 18)">
+              <div class="row2">
+                <div><label>Inspected by (name / role)</label><input id="plyInspBy" placeholder="who physically checked the box"></div>
+                <div><label>Inspection date</label><input id="plyInspDate" type="date"></div>
+              </div>
+              <div class="row2">
+                <div><label>Authorised by (name / title)</label><input id="plyAuthBy" placeholder="defaults to Prepared-by above"></div>
+                <div><label>Signed at (place)</label><input id="plyInspLoc" placeholder="e.g. Malmö-Sturup"></div>
+              </div>
+              <div class="brgh" style="margin:8px 0 2px;font-size:10px">Amapola verification — tick each only after you have checked it</div>
+              <label class="brchk"><input type="checkbox" id="plyCkMfr">Plywood manufacturing evidence / product spec attached; material &amp; box IDs match</label>
+              <label class="brchk"><input type="checkbox" id="plyCkBom">Every panel &amp; member classified — processed wood vs regulated solid wood</label>
+              <label class="brchk"><input type="checkbox" id="plyCkSolid">Any solid wood is ISPM-15 treated &amp; IPPC-marked — or none is present</label>
+              <label class="brchk"><input type="checkbox" id="plyCkPest">No live pests or signs of active infestation at inspection</label>
+              <label class="brchk"><input type="checkbox" id="plyCkDims">External dimensions, net/gross mass &amp; package count measured and recorded</label>
+              <label class="brchk"><input type="checkbox" id="plyCkDocs">Shipment IDs agree with the commercial invoice, packing list &amp; AWB/B/L</label>
+              <label class="brchk"><input type="checkbox" id="plyCkPhotos">Dated photos &amp; all referenced evidence retained with the certificate</label>
+              <label class="brchk strong"><input type="checkbox" id="plyIssue"><b>Approve for issue</b> — Amapola has cross-checked and verified the above</label>
+              <div id="plyCertStatus" class="brwv" style="display:none"></div>
+            </div>
           </div>
 
           <div class="brgrp"><div class="brgh">4 · Repair &amp; return</div>
@@ -863,9 +907,11 @@ function amClearManualFields(){
   ['boxDim','weight','netWeight','boxes','freight','insurance','taxrate','handling','carrier','reason',
    'destAirport','usPort','usEntryPort','usReason','usDrawback','usHts','usDeclName','usExportDate',
    'usMfr','usMfrCity','ippcCountry','ippcReg','pkgUnits','pkgType','pkgTreat','pkgDate',
-   'brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'
+   'brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy',
+   'plyCertNo','plyBoxId','plyMfr','plyGrade','plyThk','plyConstr','plyBond','plyFinish','plyLot','plyDims','plySolidParts','plyInspBy','plyInspDate','plyAuthBy','plyInspLoc'
   ].forEach(id=>{ if($(id))$(id).value=''; });
-  ['brClearAccepted','brSiscomex','brNcmOk','brRegime','brOutward','brStampPhoto','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>{ if($(id))$(id).checked=false; });
+  ['brClearAccepted','brSiscomex','brNcmOk','brRegime','brOutward','brStampPhoto','brDraftSent','brDocsAccepted','brApproved',
+   'plyCkMfr','plyCkBom','plyCkSolid','plyCkPest','plyCkDims','plyCkDocs','plyCkPhotos','plyIssue'].forEach(id=>{ if($(id))$(id).checked=false; });
   if($('brTxn'))$('brTxn').selectedIndex=0;
   if(typeof brToggleClear==='function') brToggleClear();
   if(typeof brWoodRender==='function') brWoodRender();
@@ -1180,7 +1226,7 @@ function snbn(i){return [i.sn?('S/N '+esc(i.sn)):'',i.bn?('B/N '+esc(i.bn)):''].
 function totals(items){const sub=items.reduce((s,i)=>s+i.qty*i.val,0);const tax=sub*(num('taxrate')/100);return {sub,tax,grand:sub+tax+num('freight')+num('insurance')};}
 // Brazil importer/customs fields for the invoice Details block.
 // ---- Brazil pre-shipment control: state, persistence, invoice lines -------
-const BR_CTL=['brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brClearAccepted','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brStampPhoto','brRepairFac','brReturn','brDraftSent','brDocsAccepted','brDraftDate','brApproved','brApprovedDate','brApprovalRef','brApprovedBy'];
+const BR_CTL=['brCnpj','brCarrier','brClearBy','brClearContact','brClearRef','brClearAccepted','brSiscomex','brTxn','brIncoterm','brNcm','brNcmOk','brRegime','brOutward','brLpco','brValBasis','brDg','brWoodType','brIppcMark','brCrateId','brCrateRepaired','brWoodCert','brStampPhoto','plyCertNo','plyBoxId','plyMfr','plyGrade','plyThk','plyConstr','plyBond','plyFinish','plyLot','plyDims','plySolidParts','plyInspBy','plyInspDate','plyAuthBy','plyInspLoc','plyCkMfr','plyCkBom','plyCkSolid','plyCkPest','plyCkDims','plyCkDocs','plyCkPhotos','plyIssue','brRepairFac','brReturn','brDraftSent','brDocsAccepted','brDraftDate','brApproved','brApprovedDate','brApprovalRef','brApprovedBy'];
 function brGet(id){const e=$(id);return e?(e.type==='checkbox'?e.checked:(e.value||'').trim()):'';}
 function brKey(){const r=($('refNo')?$('refNo').value.trim():'');return r?('brctl:'+r.toUpperCase()):'';}
 // The clearance-provider/contact block only appears once the operator has chosen WHO handles
@@ -1217,7 +1263,27 @@ function brWoodRender(){
   const a=brWoodAssess(), box=$('brWoodVerdict');
   if(box){ if(!a){ box.style.display='none'; box.className='brwv'; box.innerHTML=''; }
     else { box.style.display=''; box.className='brwv '+a.sev; box.innerHTML=a.msg+(a.art?('<span class="art">'+a.art+'</span>'):''); } }
+  // Plywood certificate fields appear when plywood is involved (plywood-only or mixed).
+  const plyOn=(t==='Plywood / processed wood (exempt)'||t==='Mixed (solid + processed)');
+  const pw=$('plyWrap'); if(pw) pw.style.display=plyOn?'':'none';
+  plyStatusRender(plyOn);
 }
+// The 7 Amapola verification checks that must all be ticked before a plywood certificate may
+// be ISSUED (plus the explicit "approve for issue"). This is what proves Amapola cross-checked
+// and verified the packaging — the certificate stays a CONTROLLED DRAFT until they are complete.
+const PLY_CHECKS=['plyCkMfr','plyCkBom','plyCkSolid','plyCkPest','plyCkDims','plyCkDocs','plyCkPhotos'];
+function plyChecksDone(){ return PLY_CHECKS.filter(id=>brGet(id)).length; }
+function plyCertIssued(){ return plyChecksDone()===PLY_CHECKS.length && brGet('plyIssue'); }
+function plyStatusRender(on){
+  const box=$('plyCertStatus'); if(!box) return;
+  if(!on){ box.style.display='none'; box.className='brwv'; box.innerHTML=''; return; }
+  const done=plyChecksDone(), n=PLY_CHECKS.length, issued=plyCertIssued();
+  box.style.display='';
+  if(issued){ box.className='brwv ok'; box.innerHTML='<b>APPROVED FOR ISSUE.</b> All '+n+' verification checks confirmed — the Plywood Packaging Certificate of Conformity is issued below, stamped as cross-checked and verified by Amapola.'; }
+  else { box.className='brwv warn'; box.innerHTML='<b>CONTROLLED DRAFT — '+done+' / '+n+' checks done.</b> The certificate prints as a draft until every verification check is ticked and <b>Approve for issue</b> is set. Do not hand a draft to the broker as proof.'; }
+}
+// Suggested certificate number from the shipment reference, e.g. RO 662470 -> RO-662470-PLY-01.
+function plyCertNoAuto(){ const r=($('refNo')?$('refNo').value.trim():''); const base=r?r.replace(/[^\w]+/g,'-').replace(/^-|-$/g,''):('PLY-'+($('invDate').value||'').replace(/-/g,'')); return base+'-PLY-01'; }
 // A compact wood-packaging statement for the Brazil shipping documents, from the assessment.
 function brWoodStatement(){
   if(region()!=='br') return '';
@@ -1430,6 +1496,128 @@ function ippcSVG(cc,reg,tcode){
     <text x="150" y="68" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">${tcode}</text>
   </svg>`;
 }
+// ---------------------------------------------------------------------------------------------
+// PLYWOOD PACKAGING CERTIFICATE OF CONFORMITY (Brazil, MAPA 514/2022 art. 4 exemption).
+// Produced when the Brazil wood type is plywood or mixed. Plywood is phytosanitary-EXEMPT, but
+// Brazil wants the exporter to PROVE it checked the packaging — so this certificate records
+// Amapola's material facts + a 7-point verification and sign-off, and only reads "APPROVED FOR
+// ISSUE" once every check is ticked. Auto-fills everything the generator already knows; honest
+// by design — a draft is clearly marked a draft (see [[amicos-honesty-rule]]).
+function plywoodCert(){
+  const t=brGet('brWoodType');
+  if(region()!=='br' || !(t==='Plywood / processed wood (exempt)'||t==='Mixed (solid + processed)')) return '';
+  const items=getItems();
+  const esc2=s=>esc(s||'');
+  const F=(id,ph)=>{const v=brGet(id);return v?esc(v):'<span class="verifyflag">'+(ph||'to be completed')+'</span>';};
+  const H=s=>`<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#0f3a57;font-weight:700;margin:13px 0 4px">${s}</div>`;
+  const ck=id=>brGet(id)?'&#9745;':'&#9744;';           // ☑ / ☐
+  const res=id=>brGet(id)?'<b style="color:#145c38">PASS</b>':'<b style="color:#7a5200">PENDING</b>';
+  const issued=plyCertIssued(), done=plyChecksDone(), nchk=PLY_CHECKS.length;
+  const mixed=t==='Mixed (solid + processed)';
+  const certNo=brGet('plyCertNo')||plyCertNoAuto();
+  const ref=refDisp();
+  // dimensions / weights from the generator if not typed on the cert
+  const boxes=getBoxes();
+  let dims=brGet('plyDims');
+  if(!dims){ if(boxes.length&&boxes[0].dim) dims=boxes[0].dim+' cm'; else if($('boxDim').value) dims=$('boxDim').value+' cm'; }
+  const sumNet=items.reduce((s,i)=>s+(i.netwt||0)*(i.qty||1),0);
+  const sumGrossParts=items.reduce((s,i)=>s+(i.grosswt||0)*(i.qty||1),0);
+  const gw=(typeof grossTotal==='function'?grossTotal():0);
+  const netStr=sumNet>0?sumNet.toFixed(2)+' kg':($('netWeight').value?esc($('netWeight').value)+' kg':'to be completed');
+  const grossStr=sumGrossParts>0?sumGrossParts.toFixed(2)+' kg':(gw?gw.toFixed(1)+' kg':($('weight').value?esc($('weight').value)+' kg':'to be completed'));
+  const pkgCnt=brGet('plyBoxId')||(boxes.length?(''+boxes.reduce((s,b)=>s+(b.qty||1),0)):($('pkgUnits').value||'1'));
+  const commodity=items.length?('<table class="citab"><thead><tr><th>P/N</th><th>S/N</th><th>Description</th><th class="r">Qty</th></tr></thead><tbody>'+items.map(i=>'<tr><td>'+esc2(i.pn)+'</td><td>'+esc2(i.sn||i.bn)+'</td><td>'+esc2(i.desc)+'</td><td class="r">'+(i.qty||1)+'</td></tr>').join('')+'</tbody></table>'):'<div class="verifyflag">Commodity to be completed.</div>';
+  const authBy=brGet('plyAuthBy')||((byName()?byName():SENDER.contact)+(byTitle()?(', '+byTitle()):(SENDER.title?(', '+SENDER.title):'')));
+  const consignee=esc2($('toCompany').value)||'<span class="verifyflag">consignee to be completed</span>';
+  const transport=[$('carrier').value?('Carrier: '+esc($('carrier').value)):'',$('destAirport').value?('Airport: '+esc($('destAirport').value)):''].filter(Boolean).join(' · ')||'<span class="verifyflag">transport / AWB to be completed</span>';
+  const statusBanner=issued
+    ? '<div class="brdecl" style="border-color:#86c9a4;background:#e8f6ee"><b>CERTIFICATE STATUS: APPROVED FOR ISSUE</b>Amapola Flyg AB has cross-checked and verified the packaging described below. All '+nchk+' verification checks are confirmed and the certificate is approved for issue.</div>'
+    : '<div class="brdecl" style="border-color:#e0a2a2;background:#fbe9e9"><b>CERTIFICATE STATUS: CONTROLLED DRAFT &mdash; NOT YET ISSUED</b>'+done+' of '+nchk+' verification checks complete. This is a working draft, not a signed certificate — complete every check and set &ldquo;Approve for issue&rdquo; before handing it to the clearance provider.</div>';
+  return `<div class="doc" data-doc="Plywood Certificate">
+    <table style="width:100%;border-collapse:collapse;border-bottom:2px solid #1577b8"><tr>
+      <td style="vertical-align:middle;padding-bottom:6px"><img src="${LOGO}" style="height:40px"></td>
+      <td style="vertical-align:middle;text-align:right;font-size:11px;color:#333;padding-bottom:6px">${esc(SENDER.company)}<br>${esc(SENDER.addr)}<br>EORI ${esc(SENDER.eori)} &nbsp;·&nbsp; ${esc(SENDER.email)}</td>
+    </tr></table>
+    <div style="text-align:center;margin:14px 0 2px"><div style="font-size:18px;font-weight:700">PLYWOOD PACKAGING CERTIFICATE OF CONFORMITY</div>
+    <div style="font-size:12px;color:#0f3a57;font-weight:600">Processed-wood packaging — material declaration &amp; phytosanitary exemption · Destination: Brazil</div></div>
+    <table style="width:100%;font-size:11.5px;margin:8px 0"><tr><td><b>Certificate No.:</b> ${esc(certNo)}</td><td style="text-align:center"><b>Rev:</b> 0</td><td style="text-align:right"><b>Issue date:</b> ${fmtDate($('invDate').value)}</td></tr></table>
+    ${statusBanner}
+    ${H('1 · Document control &amp; shipment identification')}
+    <table class="citab">
+      <tr><td style="width:34%"><b>Exporter / declarant</b></td><td>${esc(SENDER.company)} — ${esc(SENDER.addr)} · EORI ${esc(SENDER.eori)}</td></tr>
+      <tr><td><b>Exporter contact</b></td><td>${esc(SENDER.contact)} · ${esc(SENDER.email)}${SENDER.phone?(' · '+esc(SENDER.phone)):''}</td></tr>
+      <tr><td><b>Consignee / importer</b></td><td>${consignee}${brGet('brCnpj')?(' · CNPJ '+esc(brGet('brCnpj'))):''}</td></tr>
+      <tr><td><b>Destination</b></td><td>Brazil</td></tr>
+      <tr><td><b>Shipment / repair order</b></td><td>${ref||'<span class="verifyflag">to be completed</span>'}</td></tr>
+      <tr><td><b>Transport / reference</b></td><td>${transport}</td></tr>
+      <tr><td><b>Country of dispatch</b></td><td>Sweden</td></tr>
+      <tr><td><b>Packaging count / box ID(s)</b></td><td>${esc(pkgCnt)}</td></tr>
+    </table>
+    ${H('Commodity / equipment')}
+    ${commodity}
+    ${H('2 · Plywood material description')}
+    <table class="citab">
+      <tr><td style="width:34%"><b>Material classification</b></td><td>Engineered plywood — thin wood veneers bonded with adhesive (cross-grain), a processed wood material.</td></tr>
+      <tr><td><b>Plywood manufacturer</b></td><td>${F('plyMfr','manufacturer / factory')}</td></tr>
+      <tr><td><b>Product / grade / standard</b></td><td>${F('plyGrade','grade / standard')}</td></tr>
+      <tr><td><b>Panel thickness</b></td><td>${F('plyThk','mm')}</td></tr>
+      <tr><td><b>Construction (plies / veneer / species)</b></td><td>${F('plyConstr')}</td></tr>
+      <tr><td><b>Adhesive / bond (glue · heat · pressure)</b></td><td>${F('plyBond')}</td></tr>
+      <tr><td><b>Surface finish</b></td><td>${F('plyFinish')}</td></tr>
+      <tr><td><b>Supplier lot / traceability</b></td><td>${F('plyLot')}</td></tr>
+      <tr><td><b>Material condition</b></td><td>${brGet('plyCkPest')?'Dry, intact, clean; no live pests or active infestation observed at inspection.':'<span class="verifyflag">pest / condition inspection pending</span>'}</td></tr>
+    </table>
+    ${H('3 · Box dimensions &amp; mass')}
+    <table class="citab">
+      <tr><td style="width:34%"><b>External dimensions (L×W×H)</b></td><td>${dims?esc(dims):'<span class="verifyflag">measure &amp; record</span>'}</td></tr>
+      <tr><td><b>Net cargo weight</b></td><td>${netStr}</td></tr>
+      <tr><td><b>Gross packed weight</b></td><td>${grossStr}</td></tr>
+      <tr><td><b>Solid-wood components</b></td><td>${brGet('plySolidParts')?esc(brGet('plySolidParts')):(mixed?'<span class="verifyflag">list every solid-wood part</span>':'None — wholly plywood')}</td></tr>
+    </table>
+    ${H('4 · Bill of materials &amp; regulatory classification')}
+    <table class="citab"><thead><tr><th>Component</th><th>Material</th><th>Classification</th></tr></thead><tbody>
+      <tr><td>Walls / roof / floor / door</td><td>Plywood panels</td><td><b style="color:#145c38">Processed wood — EXEMPT (art. 4)</b></td></tr>
+      <tr><td>Runners / blocks / skids / dunnage</td><td>${brGet('plySolidParts')?esc(brGet('plySolidParts')):(mixed?'<span class="verifyflag">to classify</span>':'None / plywood or metal')}</td><td>${mixed||brGet('plySolidParts')?'<b style="color:#912">Regulated solid wood → ISPM-15 + IPPC mark (art. 18)</b>':'Not present'}</td></tr>
+      <tr><td>Fittings (screws / hinges / brackets)</td><td>Metal</td><td>Not regulated (non-wood)</td></tr>
+      <tr><td>Preservation (foam / barrier / desiccant)</td><td>Non-wood</td><td>Not regulated</td></tr>
+    </tbody></table>
+    ${H('5 · Brazilian phytosanitary basis &amp; scope')}
+    <div class="brdecl"><b>MAPA Ordinance No. 514/2022 — Article 4(II)</b>Packaging and supports made solely from processed wood — plywood, particle board, OSB and laminated wood produced using glue, heat and/or pressure — are <b>excluded</b> from the treatment and IPPC-marking requirements of the ordinance. ISPM 15 likewise excludes wholly processed-wood packaging. For qualifying plywood-only packaging, an IPPC treatment stamp and separate ISPM-15 heat-treatment or fumigation are <b>not required</b>.
+    <span class="pt" style="color:#444;font-style:normal;display:block;margin-top:6px"><b>Mixed-material limitation.</b> Any solid-sawn runners, blocks, battens, braces, pallets or dunnage are not automatically exempt because adjacent panels are plywood — each regulated solid-wood element must be ISPM-15 treated and bear a legible IPPC mark (art. 18). A commercial declaration cannot replace a required IPPC mark.</span>
+    <span class="pt" style="color:#444;font-style:normal;display:block;margin-top:6px"><b>Inspection reservation.</b> Brazilian phytosanitary inspection may still apply where live quarantine pests or active infestation are present (art. 4 §2). This certificate does not by itself guarantee customs clearance.</span></div>
+    ${H('6 · Amapola verification checklist')}
+    <table class="citab"><tbody>
+      <tr><td style="width:28px;text-align:center;font-size:14px">${ck('plyCkMfr')}</td><td>Plywood manufacturing evidence / product specification attached; material &amp; box IDs match.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkBom')}</td><td>Every panel &amp; member classified — processed wood vs regulated solid wood.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkSolid')}</td><td>Any solid wood is ISPM-15 treated &amp; IPPC-marked — or none is present.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkPest')}</td><td>No live pests or signs of active infestation observed at inspection.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkDims')}</td><td>External dimensions, net/gross mass &amp; package count measured and recorded.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkDocs')}</td><td>Shipment IDs agree with the commercial invoice, packing list &amp; AWB/B/L.</td></tr>
+      <tr><td style="text-align:center;font-size:14px">${ck('plyCkPhotos')}</td><td>Dated photos &amp; all referenced evidence retained with this certificate.</td></tr>
+    </tbody></table>
+    ${H('7 · Evidence-based compliance matrix')}
+    <table class="citab"><thead><tr><th>Ref</th><th>Requirement</th><th class="r">Result</th></tr></thead><tbody>
+      <tr><td>C01</td><td>Processed plywood — MAPA art. 4(II) exemption (manufacturing evidence)</td><td class="r">${res('plyCkMfr')}</td></tr>
+      <tr><td>C02</td><td>All wood parts classified (BOM vs physical construction)</td><td class="r">${res('plyCkBom')}</td></tr>
+      <tr><td>C03</td><td>Solid timber, if present — ISPM-15 treated &amp; IPPC-marked (art. 18)</td><td class="r">${res('plyCkSolid')}</td></tr>
+      <tr><td>C04</td><td>Pest inspection — no live pests / active infestation (art. 4 §2)</td><td class="r">${res('plyCkPest')}</td></tr>
+      <tr><td>C05</td><td>Package dimensions &amp; mass measured and recorded</td><td class="r">${res('plyCkDims')}</td></tr>
+      <tr><td>C06</td><td>Shipment traceability — IDs match invoice / packing list / AWB</td><td class="r">${res('plyCkDocs')}</td></tr>
+      <tr><td>C07</td><td>Evidence &amp; photographs retained</td><td class="r">${res('plyCkPhotos')}</td></tr>
+    </tbody></table>
+    ${H('8 · Exporter declaration &amp; sign-off')}
+    <div class="brdecl"><b>Declaration</b>Amapola Flyg AB declares that the packaging identified above has the construction and dimensions stated, and — being made wholly from qualifying processed plywood — is <b>exempt</b> from ISPM-15 phytosanitary treatment and IPPC marking under MAPA Ordinance 514/2022 Article 4(II). Any regulated solid-wood parts are documented and marked separately. This is a shipper material &amp; packing declaration, cross-checked and verified by Amapola; it is not a government-issued phytosanitary certificate or a carrier approval.</div>
+    <table class="citab">
+      <tr><td style="width:34%"><b>Inspected by / date</b></td><td>${F('plyInspBy','name / role')}${brGet('plyInspDate')?(' · '+fmtDate(brGet('plyInspDate'))):''}</td></tr>
+      <tr><td><b>Authorised by / title</b></td><td>${esc(authBy)}</td></tr>
+      <tr><td><b>Signed at / date</b></td><td>${brGet('plyInspLoc')?esc(brGet('plyInspLoc')):esc(SENDER.addr)} · ${fmtDate($('invDate').value)}</td></tr>
+      <tr><td><b>Signature / stamp</b></td><td>${sigTag(40)||'<span style="color:#999">____________________________</span>'}</td></tr>
+      <tr><td><b>Final status</b></td><td>${issued?'<b style="color:#145c38">APPROVED FOR ISSUE</b>':'<b style="color:#912">CONTROLLED DRAFT — pending verification</b>'}</td></tr>
+    </table>
+    ${H('Annex index &amp; official source')}
+    <div style="font-size:10.5px;line-height:1.6;color:#444">Annex A — dimensioned box drawing &amp; measured L×W×H · Annex B — plywood manufacturer data / grade / traceability · Annex C — packaging bill of materials incl. all skids &amp; braces · Annex D — dated box photos (and IPPC marks for any solid wood) · Annex E — packing / mass / restraint check · Annex F — commercial invoice, packing list, AWB/B/L.<br>Legal source: MAPA Ordinance No. 514/2022 — https://www.in.gov.br/en/web/dou/-/portaria-mapa-n-514-de-8-de-novembro-de-2022-442554508 · International reference: ISPM 15 (IPPC).</div>
+  </div>`;
+}
 function woodDecl(){
   const treat=$('pkgTreat').value; if(!treat) return '';
   const isHT=treat==='HT';
@@ -1549,9 +1737,10 @@ function renderDoc(){
   if(r==='usa'&&usDecls){docs.push(cbp3311(items));docs.push(foreignShipper(items));}
   if(wantPL)docs.push(packingList(items));
   if(wd)docs.push(wd);
+  const plyc=(typeof plywoodCert==='function')?plywoodCert():''; if(plyc)docs.push(plyc);   // Brazil plywood certificate of conformity
   const pa=photoAnnex(); if(pa)docs.push(pa);   // AMICOS component/packing photos
   prev.innerHTML=docs.join('');
-  const extra=(wantPL?' · Packing List':'')+(wd?' · ISPM 15 declaration':'');
+  const extra=(wantPL?' · Packing List':'')+(wd?' · ISPM 15 declaration':'')+(plyc?' · Plywood Certificate':'');
   const originWarn = nonUS.length ? ' <span class="verifyflag">Note: '+esc(nonUS[0].origin)+'-origin goods — the CBP 3311 / Foreign Shipper forms are for US-made goods; verify these apply or untick them.</span>' : '';
   if(!r){banner.className='banner idle noprint';banner.innerHTML='Select a destination country (or upload an order that includes it) to choose the right documents.';}
   else if(r==='usa'){banner.className='banner docs noprint';banner.innerHTML='⚠ <b>USA:</b> Customs Invoice'+(usDecls?' · CBP Form 3311 · Foreign Shipper’s Declaration':' (US declarations unticked)')+extra+'.'+originWarn;}
@@ -1698,6 +1887,11 @@ function updateReadiness(){
       else if(!v('brCrateRepaired')) issues.push({sev:'warn',txt:'Brazil: confirm whether the crate was <b>repaired</b> since its ISPM-15 treatment (a reusable unaltered crate needs no re-treatment — art. 17).'});
       if(!v('brStampPhoto')) issues.push({sev:'warn',txt:'Brazil: <b>photograph the IPPC stamps</b> and link them to the crate ID before export (recommended).'});
       if(!v('brWoodCert')) issues.push({sev:'warn',txt:'Brazil: <b>treatment certificate</b> not referenced — not legally required, but carry it with the documents (the inspector may ask).'});
+    }
+    // Plywood packaging certificate — exempt wood still needs Amapola's verified certificate.
+    if(wt==='Plywood / processed wood (exempt)'||wt==='Mixed (solid + processed)'){
+      if(!plyCertIssued()){ const done=plyChecksDone(), n=PLY_CHECKS.length;
+        issues.push({sev:'warn',txt:'Brazil: <b>Plywood Certificate of Conformity</b> is a controlled draft ('+done+'/'+n+' verification checks) — complete the checks &amp; <b>Approve for issue</b> so Amapola can prove it cross-checked the packaging.'}); }
     }
     if(exchange) issues.push({sev:'block',txt:'Brazil: <b>exchange / different S/N</b> — agree the temporary-admission closure with both customs-clearance providers before shipping a different serial.'});
     // The dispatch gate — written approval, tailored to who clears.
@@ -1852,8 +2046,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('printBtn').onclick=()=>{render();setTimeout(()=>window.print(),60);};
   $('country').onchange=()=>{updateCountryUI();resolveNearestAirport();render();};
   $('currency').onchange=()=>{LS.set('amapolaCur',cur());render();};
-  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brCrateId','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
-  ['brCarrier','brClearBy','brClearAccepted','brTxn','brLpco','brDg','brWoodType','brIppcMark','brCrateRepaired','brStampPhoto','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
+  ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brCrateId','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy','plyCertNo','plyBoxId','plyMfr','plyGrade','plyThk','plyConstr','plyBond','plyFinish','plyLot','plyDims','plySolidParts','plyInspBy','plyInspDate','plyAuthBy','plyInspLoc'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
+  ['brCarrier','brClearBy','brClearAccepted','brTxn','brLpco','brDg','brWoodType','brIppcMark','brCrateRepaired','brStampPhoto','brSiscomex','brNcmOk','brRegime','brOutward','brDraftSent','brDocsAccepted','brApproved','plyCkMfr','plyCkBom','plyCkSolid','plyCkPest','plyCkDims','plyCkDocs','plyCkPhotos','plyIssue'].forEach(id=>$(id)&&$(id).addEventListener('change',render));
   if($('brClearBy'))$('brClearBy').addEventListener('change',brToggleClear);
   ['usPort','usExportDate','usEntryPort','usReason','usDrawback','usHts','usDeclName'].forEach(id=>$(id).addEventListener('input',render));
   ['usMfr','usMfrCity'].forEach(id=>$(id).addEventListener('input',function(){this.dataset.touched='1';learnUsManufacturer();render();}));
