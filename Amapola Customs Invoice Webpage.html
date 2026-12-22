@@ -11,14 +11,19 @@
   :root{color-scheme:light;--blue:#1577b8;--dark:#0f3a57;--ink:#1c1c1c;--line:#cfd6dc;--bg:#f3f6f8;--panel:#fff;--muted:#5d6b76;--ok:#1a7f4b;--warn:#b06b00}
   *{box-sizing:border-box}
   body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  .wrap{max-width:1320px;margin:0 auto;padding:16px}
   header.app{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--blue);padding-bottom:10px;margin-bottom:16px}
   header.app img{height:42px}
   header.app h1{font-size:17px;margin:0;color:var(--dark)}
   header.app .sub{color:var(--muted);font-size:12px;margin-top:2px}
   .layout{display:block}
-  .topbar,.formmain{max-width:980px;margin:0 auto}
-  .topbar{position:sticky;top:0;z-index:50;background:var(--bg);padding:8px 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .topbar{max-width:1280px;margin:0 auto 10px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
+  /* form on the LEFT, "issues to resolve" on the RIGHT (stacks on narrow screens) */
+  .worksplit{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start;max-width:1280px;margin:0 auto}
+  .formmain{min-width:0}
+  .issuescol{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .issuesph{color:var(--muted);font-size:12.5px;line-height:1.55;padding:16px;border:1px dashed var(--line);border-radius:10px;background:var(--panel)}
+  @media(max-width:900px){.worksplit{grid-template-columns:1fr}.issuescol{position:static;max-height:none;overflow:visible}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:16px}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--dark);margin:0 0 12px}
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
@@ -203,7 +208,7 @@
   .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
   @media print{.annexfig{break-inside:avoid} .doc .brdecl{break-inside:avoid}}
   /* Document preview sits full-width BELOW the form (never a pop-up that covers the page) */
-  #previewOverlay{max-width:980px;margin:22px auto 0;border-top:2px solid var(--line);padding-top:14px}
+  #previewOverlay{max-width:1280px;margin:22px auto 0;border-top:2px solid var(--line);padding-top:14px}
   .pvwrap{max-width:none;margin:0}
   .pvbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
   .pvbar b{color:var(--dark);font-size:14px}
@@ -231,24 +236,8 @@
         <button class="btn ghost" id="resetBtn">↺ Clear all</button>
       </div>
       <div class="banner idle" id="banner"></div>
-      <div class="rdy" id="rdyCard" style="display:none">
-        <div class="rhead" id="rdyHead">
-          <div class="gauge" id="rdyGauge" style="--p:0"><span id="rdyScore">0%</span></div>
-          <div class="rtitle"><b id="rdyTitle">Shipment readiness</b><span class="s" id="rdySub"></span></div>
-          <div class="rstat" id="rdyStat">—</div>
-        </div>
-        <div class="rbody">
-          <div class="meta" id="rdyMeta"></div>
-          <ul class="exc" id="rdyExc"></ul>
-          <div class="rlegend">
-            <span><i style="background:#1577b8"></i>AMICOS</span>
-            <span><i style="background:#1a7f4b"></i>Verified (library)</span>
-            <span><i style="background:#b06b00"></i>Default — verify</span>
-            <span><i style="background:#c33"></i>Missing / blocking</span>
-          </div>
-        </div>
-      </div>
     </div>
+    <div class="worksplit">
     <div class="noprint formmain">
       <div class="card" id="amicosCard" style="display:none">
         <h2><span>⚡ Shipment Helper — AMICOS</span><span id="amDot" class="amdot" title="AMICOS connection"></span></h2>
@@ -398,7 +387,7 @@
           </div>
 
           <div class="brgrp"><div class="brgh">3 · Valuation &amp; compliance</div>
-            <label>Customs value basis / evidence</label><input id="brValBasis" placeholder="e.g. stock value / last purchase / insured value — never €0 or an arbitrary nominal">
+            <label>Customs value basis / evidence</label><input id="brValBasis" list="valBasisList" placeholder="choose or type — never €0 or an arbitrary nominal"><datalist id="valBasisList"><option value="Repair cost (quoted)"><option value="Replacement / new value"><option value="Last purchase price"><option value="AMICOS stock value"><option value="Insured value"><option value="Transaction value (invoice)"></datalist>
             <div class="row2">
               <div><label>Dangerous goods *</label><select id="brDg"><option value="">— assess —</option><option>Assessed – not DG</option><option>Assessed – DG declared (DGD attached)</option></select></div>
               <div><label>Wood packaging type *</label><select id="brWoodType"><option value="">— wood packaging? —</option><option>No wood packaging</option><option>Solid / coniferous wood</option><option>Plywood / processed wood (exempt)</option><option>Mixed (solid + processed)</option></select></div>
@@ -585,6 +574,27 @@
         </ul>
       </div>
     </div>
+    <aside class="noprint issuescol">
+      <div class="rdy" id="rdyCard" style="display:none">
+        <div class="rhead" id="rdyHead">
+          <div class="gauge" id="rdyGauge" style="--p:0"><span id="rdyScore">0%</span></div>
+          <div class="rtitle"><b id="rdyTitle">Shipment readiness</b><span class="s" id="rdySub"></span></div>
+          <div class="rstat" id="rdyStat">—</div>
+        </div>
+        <div class="rbody">
+          <div class="meta" id="rdyMeta"></div>
+          <ul class="exc" id="rdyExc"></ul>
+          <div class="rlegend">
+            <span><i style="background:#1577b8"></i>AMICOS</span>
+            <span><i style="background:#1a7f4b"></i>Verified (library)</span>
+            <span><i style="background:#b06b00"></i>Default — verify</span>
+            <span><i style="background:#c33"></i>Missing / blocking</span>
+          </div>
+        </div>
+      </div>
+      <div class="issuesph" id="issuesPlaceholder">Fill in the form on the left. Anything still needed to ship — and a short tip on how to fill it — will appear here as <b>Issues to resolve</b>.</div>
+    </aside>
+    </div>
 
     <div id="previewOverlay">
       <div class="pvwrap">
@@ -632,6 +642,24 @@ const SEED_PREFIX={
 };
 
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// ── Shipment data retention: saved details (allocation + Brazil control record, keyed by order ref)
+// are kept for 4 months, then auto-deleted. Settings/reference data (parts library, signature,
+// AMICOS url, currency) are NOT shipment-specific and are never purged here.
+const SHIP_TTL_DAYS=120;                                         // ≈ 4 months
+function shipRef(){ return ((($('refNo')&&$('refNo').value)||'').trim().toUpperCase()); }
+function shipTSLoad(){ try{return JSON.parse(LS.get('amapolaShipTS')||'{}')||{};}catch(e){return {};} }
+function shipTSSave(m){ try{LS.set('amapolaShipTS',JSON.stringify(m));}catch(e){} }
+function shipStamp(ref){ ref=(ref||shipRef()); if(!ref)return; const m=shipTSLoad(); m[ref]=Date.now(); shipTSSave(m); }   // refresh the 4-month clock on every save
+function shipPurge(){
+  const m=shipTSLoad(), now=Date.now(), ttl=SHIP_TTL_DAYS*86400000; let changed=false;
+  // adopt any saved shipment keys not yet tracked, so they start their 4-month clock from now
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); let ref=null;
+      if(k&&k.indexOf('brctl:')===0) ref=k.slice(6);
+      else if(k&&k.indexOf('amapolaAlloc:')===0) ref=k.slice(13);
+      if(ref&&m[ref]===undefined){ m[ref]=now; changed=true; } } }catch(e){}
+  Object.keys(m).forEach(ref=>{ if(now-(m[ref]||0) > ttl){ LS.del('amapolaAlloc:'+ref); LS.del('brctl:'+ref); delete m[ref]; changed=true; } });
+  if(changed) shipTSSave(m);
+}
 let SIGNATURE=LS.get('amapolaSig')||'';
 let ANNEX_PHOTO='';
 function sigTag(h){return SIGNATURE?'<img src="'+SIGNATURE+'" alt="signature" style="max-height:'+h+'px;max-width:210px;display:block;margin-bottom:2px">':'';}
@@ -763,7 +791,7 @@ function getItems(){
 // ============================================================================
 function allocKey(){ return 'amapolaAlloc:'+((($('refNo')&&$('refNo').value)||'').trim().toUpperCase()||'_'); }
 function allocLoad(){ try{return JSON.parse(LS.get(allocKey())||'{}')||{};}catch(e){return {};} }
-function allocSaveMap(m){ try{LS.set(allocKey(), JSON.stringify(m));}catch(e){} }
+function allocSaveMap(m){ try{LS.set(allocKey(), JSON.stringify(m));shipStamp();}catch(e){} }
 function rowGroups(){
   const g={}, order=[];
   [...$('itemBody').querySelectorAll('tr')].forEach(tr=>{
@@ -1643,7 +1671,7 @@ function brWoodStatement(){
 }
 // Per-shipment control record keyed by the order reference, so re-opening an order restores
 // everything the operator/broker confirmed (per-viewer localStorage — never leaves the browser).
-function brCtlSave(){const k=brKey();if(!k)return;const o={};BR_CTL.forEach(id=>{const e=$(id);if(e)o[id]=(e.type==='checkbox'?e.checked:e.value);});try{LS.set(k,JSON.stringify(o));}catch(e){}}
+function brCtlSave(){const k=brKey();if(!k)return;const o={};BR_CTL.forEach(id=>{const e=$(id);if(e)o[id]=(e.type==='checkbox'?e.checked:e.value);});try{LS.set(k,JSON.stringify(o));shipStamp();}catch(e){}}
 function brCtlRestore(){buildPlyExt();const k=brKey();if(!k)return;let o;try{o=JSON.parse(LS.get(k)||'null');}catch(e){o=null;}if(!o)return;BR_CTL.forEach(id=>{const e=$(id);if(e&&o[id]!==undefined){if(e.type==='checkbox')e.checked=!!o[id];else e.value=o[id];}});brToggleClear();brWoodRender();}
 function brDetails(){
   const L=[];
@@ -2230,8 +2258,9 @@ function updateReadiness(){
   const card=$('rdyCard'); if(!card) return;
   const rows=[...$('itemBody').querySelectorAll('tr')];
   const items=(typeof getItems==='function')?getItems():[];
-  if(!items.length){ card.style.display='none'; rows.forEach(tr=>tr.className=''); return; }
-  card.style.display='';
+  const ph=$('issuesPlaceholder');
+  if(!items.length){ card.style.display='none'; if(ph)ph.style.display=''; rows.forEach(tr=>tr.className=''); return; }
+  card.style.display=''; if(ph)ph.style.display='none';
   if(!SHIP_ID){ let seq; try{ seq=(parseInt(LS.get('amapolaShpSeq')||'0',10)||0)+1; LS.set('amapolaShpSeq',''+seq);}catch(e){ seq=Math.floor(Math.random()*9000)+1000; } SHIP_ID='SHP-'+new Date().getFullYear()+'-'+String(seq).padStart(5,'0'); }
 
   const lib=(typeof loadLib==='function')?loadLib():{};
@@ -2279,21 +2308,21 @@ function updateReadiness(){
   if(region()==='br'){
     const v=id=>brGet(id); const txn=v('brTxn')||'Repair & return'; const sale=/sale/i.test(txn), exchange=/exchange/i.test(txn);
     const clearBy=v('brClearBy'); const carrierClears=/carrier/i.test(clearBy); const brokerClears=/nominated customs broker/i.test(clearBy);
-    if(!v('brCnpj')) issues.push({sev:'block',txt:'Brazil: <b>Importer CNPJ</b> missing — confirm the importer of record.'});
-    if(!v('brCarrier')) issues.push({sev:'block',txt:'Brazil: <b>carrier / transport company</b> not selected.'});
-    if(!clearBy) issues.push({sev:'block',txt:'Brazil: <b>customs-clearance arrangement</b> has not been confirmed — select who handles clearance.'});
+    if(!v('brCnpj')) issues.push({sev:'block',txt:'Brazil: <b>Importer CNPJ</b> missing — confirm the importer of record.',act:'How to fill: the importer 14-digit Brazilian tax ID (format 00.000.000/0000-00). Ask DTX / the consignee — it is on their invoice header or the AWB.'});
+    if(!v('brCarrier')) issues.push({sev:'block',txt:'Brazil: <b>carrier / transport company</b> not selected.',act:'How to fill: the courier or forwarder that physically moves the box (DHL, FedEx, UPS, or a nominated forwarder) — the one that books the AWB.'});
+    if(!clearBy) issues.push({sev:'block',txt:'Brazil: <b>customs-clearance arrangement</b> has not been confirmed — select who handles clearance.',act:'How to fill: pick who files the Brazilian import — the carrier own broker, the importer nominated broker, or a forwarder. Ask DTX who clears it.'});
     else if(!v('brClearContact')) issues.push({sev:'block',txt:'Brazil: <b>clearance provider / contact</b> not named.'});
     // Acceptance of the shipment by whoever clears it.
     if(clearBy && !v('brClearAccepted')) issues.push({sev:'block',txt:carrierClears
       ? 'Brazil: the <b>carrier&rsquo;s customs-clearance service</b> has not accepted the shipment.'
       : 'Brazil: the <b>clearance provider</b> has not accepted the shipment.'});
     if(!v('brSiscomex')) issues.push({sev:'warn',txt:'Brazil: importer has not confirmed authorising the clearance provider in <b>Siscomex</b> (if required).'});
-    if(!v('brNcm')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> (8-digit) not entered.'});
+    if(!v('brNcm')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> (8-digit) not entered.',act:'How to fill: Brazil 8-digit tariff code = the 6-digit HS code + 2 Brazil digits (HS 8411.91 → NCM 8411.91.00). The clearance provider confirms the exact last digits — do not guess them.'});
     else if(!v('brNcmOk')) issues.push({sev:'block',txt:'Brazil: <b>NCM</b> not yet confirmed by the clearance provider (not assumed from the HS code).'});
-    if(!sale && !v('brRegime')) issues.push({sev:'block',txt:'Brazil: <b>temporary-admission regime</b> (Aperfeiçoamento Ativo) not confirmed by the clearance provider.'});
+    if(!sale && !v('brRegime')) issues.push({sev:'block',txt:'Brazil: <b>temporary-admission regime</b> (Aperfeiçoamento Ativo) not confirmed by the clearance provider.',act:'How to fill: for repair-and-return Brazil admits the part under Aperfeiçoamento Ativo (inward processing) so it is not taxed as a permanent import. The broker sets it up — tick this once they confirm.'});
     const tot=items.reduce((s,i)=>s+((i.qty||1)*(i.val||0)),0);
     if(!(tot>0)) issues.push({sev:'block',txt:'Brazil: <b>customs value</b> is zero — declare a defensible value (never €0 / arbitrary nominal).'});
-    if(!v('brDg')) issues.push({sev:'block',txt:'Brazil: <b>dangerous-goods assessment</b> not completed.'});
+    if(!v('brDg')) issues.push({sev:'block',txt:'Brazil: <b>dangerous-goods assessment</b> not completed.',act:'How to fill: check whether anything in the box is dangerous goods (batteries, pressurised units, chemicals, flammables). If none, select No DG; if any, it needs IATA DGR handling.'});
     // Wood packaging — MAPA Ordinance 514/2022 (ISPM-15 / IPPC). Plywood & processed wood are
     // exempt (art. 4); a reusable crate with an intact legible mark needs no re-treatment (art.
     // 17); a missing/illegible mark bars entry until re-treated + re-stamped (arts. 33-34, 37).
@@ -2322,9 +2351,9 @@ function updateReadiness(){
       : 'Brazil: <b>written dispatch approval</b> not received')+' — do not ship first and clear later.'});
     if(!v('brApprovalRef')) issues.push({sev:'block',txt:'Brazil: <b>approval reference</b> (carrier case / broker reference / email) not recorded.'});
     if(!v('brApprovedBy')) issues.push({sev:'block',txt:'Brazil: <b>approved by</b> (name and company) not recorded.'});
-    if(!v('brIncoterm')) issues.push({sev:'warn',txt:'Brazil: Incoterm not set.'});
-    if(!v('brLpco')) issues.push({sev:'warn',txt:'Brazil: import licence / LPCO status not checked.'});
-    if(!v('brValBasis')) issues.push({sev:'warn',txt:'Brazil: valuation basis / evidence not noted.'});
+    if(!v('brIncoterm')) issues.push({sev:'warn',txt:'Brazil: Incoterm not set.',act:'How to fill: who pays freight and risk, and to where. For a courier repair-return, DAP (you deliver to DTX) or CIP are typical — pick one from the suggestion list.'});
+    if(!v('brLpco')) issues.push({sev:'warn',txt:'Brazil: import licence / LPCO status not checked.',act:'How to fill: most repair returns need no import licence — ask the broker whether this NCM requires one (Licença de Importação / LI). Note Required or Not required.'});
+    if(!v('brValBasis')) issues.push({sev:'warn',txt:'Brazil: valuation basis / evidence not noted.',act:'How to fill: say how the declared value was set — repair cost, replacement value, or original transaction value — and keep the supporting document with the pack.'});
     if(!v('brDraftSent')) issues.push({sev:'warn',txt:'Brazil: draft pack not yet sent to the clearance provider.'});
     if(!v('brDocsAccepted')) issues.push({sev:'warn',txt:'Brazil: clearance provider has not confirmed accepting the documents.'});
     if(!sale && !v('brReturn')) issues.push({sev:'warn',txt:'Brazil: expected return date not set.'});
@@ -2441,6 +2470,7 @@ function resetAll(){
 }
 
 window.addEventListener('DOMContentLoaded',()=>{
+  try{ shipPurge(); }catch(e){}   // delete saved shipment details older than 4 months
   CURRENCIES.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('currency').appendChild(o);});
   $('currency').value=LS.get('amapolaCur')||'USD';
   initCountries();
