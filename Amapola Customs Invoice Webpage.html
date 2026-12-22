@@ -202,16 +202,15 @@
   .doc .brdecl b{display:block;margin-bottom:2px}
   .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
   @media print{.annexfig{break-inside:avoid} .doc .brdecl{break-inside:avoid}}
-  /* Document preview is on-demand: hidden on screen until opened, always available for print */
-  #previewOverlay{position:fixed;inset:0;background:rgba(15,34,45,.55);z-index:900;display:none;overflow:auto;padding:26px 14px}
-  #previewOverlay.open{display:block}
-  .pvwrap{max-width:920px;margin:0 auto}
-  .pvbar{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:11px 16px;position:sticky;top:0;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  /* Document preview sits full-width BELOW the form (never a pop-up that covers the page) */
+  #previewOverlay{max-width:980px;margin:22px auto 0;border-top:2px solid var(--line);padding-top:14px}
+  .pvwrap{max-width:none;margin:0}
+  .pvbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
   .pvbar b{color:var(--dark);font-size:14px}
   .pvbtns{display:flex;gap:8px}
   @media print{
     body{background:#fff}.wrap{max-width:none;padding:0}.noprint{display:none!important}.layout{display:block}.preview{gap:0}
-    #previewOverlay{display:block!important;position:static;background:none;padding:0;overflow:visible}.pvwrap{max-width:none;margin:0}
+    #previewOverlay{max-width:none;margin:0;border:0;padding:0}
     .doc{border:0;border-radius:0;box-shadow:none;padding:12mm 14mm;page-break-after:always}.doc:last-child{page-break-after:auto}
   }
 </style>
@@ -227,8 +226,8 @@
   <div class="layout">
     <div class="topbar noprint">
       <div class="toolbar">
-        <button class="btn primary" id="genBtn">👁 Preview document</button>
-        <button class="btn ghost" id="printBtn">🖨 Print / Save as PDF</button>
+        <button class="btn primary" id="printBtn">🖨 Print / Save as PDF</button>
+        <button class="btn ghost" id="genBtn">👁 Go to preview</button>
         <button class="btn ghost" id="resetBtn">↺ Clear all</button>
       </div>
       <div class="banner idle" id="banner"></div>
@@ -590,10 +589,9 @@
     <div id="previewOverlay">
       <div class="pvwrap">
         <div class="pvbar noprint">
-          <b>📄 Document preview</b>
+          <b>📄 Document preview — this is what prints</b>
           <div class="pvbtns">
             <button class="btn ghost sm" id="pvPrint">🖨 Print / Save as PDF</button>
-            <button class="btn ghost sm" id="pvClose">✕ Close</button>
           </div>
         </div>
         <div class="preview" id="preview"></div>
@@ -2465,14 +2463,9 @@ window.addEventListener('DOMContentLoaded',()=>{
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
   dz.addEventListener('drop',e=>{if(e.dataTransfer.files.length)parseFiles(e.dataTransfer.files);});
-  function openPreview(){ render(); const o=$('previewOverlay'); if(o){o.classList.add('open'); o.scrollTop=0;} }
-  function closePreview(){ const o=$('previewOverlay'); if(o)o.classList.remove('open'); }
-  $('genBtn').onclick=openPreview;
+  $('genBtn').onclick=()=>{ render(); const o=$('previewOverlay'); if(o)o.scrollIntoView({behavior:'smooth',block:'start'}); };
   $('printBtn').onclick=()=>{render();setTimeout(()=>window.print(),60);};
-  if($('pvClose'))$('pvClose').onclick=closePreview;
   if($('pvPrint'))$('pvPrint').onclick=()=>{render();setTimeout(()=>window.print(),60);};
-  if($('previewOverlay'))$('previewOverlay').addEventListener('click',e=>{ if(e.target.id==='previewOverlay')closePreview(); });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape')closePreview(); });
   $('country').onchange=()=>{updateCountryUI();resolveNearestAirport();render();};
   $('currency').onchange=()=>{LS.set('amapolaCur',cur());render();};
   ['refNo','invDate','toCompany','toAddress','toContact','toEmail','custId','reason','byName','byTitle','boxDim','weight','netWeight','boxes','carrier','destAirport','freight','insurance','taxrate','handling','ippcCountry','ippcReg','pkgUnits','brCnpj','brClearContact','brClearRef','brNcm','brIncoterm','brRepairFac','brReturn','brValBasis','brCrateId','brWoodCert','brDraftDate','brApprovedDate','brApprovalRef','brApprovedBy','plyCertNo','plyBoxId','plyPort','plyTransport','plyInvRef','plyMfr','plyGrade','plyThk','plyConstr','plyBond','plyFinish','plyMat_method','plyLot','plyMat_usedfor','plyMat_join','plyMat_cond','plySolidParts','plyInspBy','plyInspDate','plyAuthBy','plyInspLoc','plySign_packBy','plySign_trnBy'].forEach(id=>$(id)&&$(id).addEventListener('input',render));
