@@ -11,19 +11,19 @@
   :root{color-scheme:light;--blue:#1577b8;--dark:#0f3a57;--ink:#1c1c1c;--line:#cfd6dc;--bg:#f3f6f8;--panel:#fff;--muted:#5d6b76;--ok:#1a7f4b;--warn:#b06b00}
   *{box-sizing:border-box}
   body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-  .wrap{max-width:1320px;margin:0 auto;padding:16px}
+  .wrap{max-width:1520px;margin:0 auto;padding:16px}
   header.app{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--blue);padding-bottom:10px;margin-bottom:16px}
   header.app img{height:42px}
   header.app h1{font-size:17px;margin:0;color:var(--dark)}
   header.app .sub{color:var(--muted);font-size:12px;margin-top:2px}
   .layout{display:block}
-  .topbar{max-width:1280px;margin:0 auto 10px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
+  .topbar{max-width:1460px;margin:0 auto 10px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
   /* form on the LEFT, "issues to resolve" on the RIGHT (stacks on narrow screens) */
-  .worksplit{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start;max-width:1280px;margin:0 auto}
+  .worksplit{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start;max-width:1460px;margin:0 auto}
   .formmain{min-width:0}
   .issuescol{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
   .issuesph{color:var(--muted);font-size:12.5px;line-height:1.55;padding:16px;border:1px dashed var(--line);border-radius:10px;background:var(--panel)}
-  @media(max-width:900px){.worksplit{grid-template-columns:1fr}.issuescol{position:static;max-height:none;overflow:visible}}
+  @media(max-width:1180px){.worksplit{grid-template-columns:1fr}.issuescol{position:static;max-height:none;overflow:visible}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:16px}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--dark);margin:0 0 12px}
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
@@ -34,11 +34,18 @@
   .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
   @media(max-width:640px){.row2,.row3{grid-template-columns:1fr}}
   .hint{font-size:11px;color:var(--muted);margin-top:4px}
-  .items{width:100%;border-collapse:collapse;margin-top:6px}
+  /* line items can be wider than the form column — scroll horizontally instead of truncating */
+  .itemsscroll{overflow-x:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
+  .items{width:100%;min-width:1034px;border-collapse:collapse}
   .items th{font-size:10px;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 3px;border-bottom:1px solid var(--line)}
   .items td{padding:3px 2px;vertical-align:top}
-  .items input{padding:6px 6px;font-size:12.5px}
+  .items input{padding:6px 6px;font-size:12.5px;width:100%}
   .items td.num input{text-align:right}
+  /* readable minimum widths per column so values (P/N, description, work scope…) show in full */
+  .items .pn{min-width:104px} .items .sn{min-width:88px} .items .bn{min-width:78px}
+  .items .desc{min-width:150px} .items .hs{min-width:74px} .items .origin{min-width:86px}
+  .items .qty{min-width:36px} .items .nw,.items .gw{min-width:48px}
+  .items .rr{min-width:182px} .items .val{min-width:62px}
   .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:7px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer}
   .btn.primary{background:var(--blue);color:#fff}
   .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--dark)}
@@ -208,7 +215,7 @@
   .doc .brdecl .pt{color:#444;font-style:italic;margin-top:5px}
   @media print{.annexfig{break-inside:avoid} .doc .brdecl{break-inside:avoid}}
   /* Document preview sits full-width BELOW the form (never a pop-up that covers the page) */
-  #previewOverlay{max-width:1280px;margin:22px auto 0;border-top:2px solid var(--line);padding-top:14px}
+  #previewOverlay{max-width:1460px;margin:22px auto 0;border-top:2px solid var(--line);padding-top:14px}
   .pvwrap{max-width:none;margin:0}
   .pvbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
   .pvbar b{color:var(--dark);font-size:14px}
@@ -310,7 +317,7 @@
 
       <div class="card">
         <h2>3 · Line items <span class="hint" style="text-transform:none;font-weight:400">(P/N · S/N · B/N · description from document)</span></h2>
-        <table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:28px">Qty</th><th style="width:44px">Net kg</th><th style="width:44px">Gross kg</th><th style="min-width:130px">Removal reason / Work scope</th><th style="width:54px">Unit price</th><th></th></tr></thead><tbody id="itemBody"></tbody></table>
+        <div class="itemsscroll"><table class="items"><thead><tr><th>P/N</th><th>S/N</th><th>B/N</th><th>Description</th><th>HS code</th><th>Origin</th><th style="width:36px">Qty</th><th style="width:48px">Net kg</th><th style="width:48px">Gross kg</th><th style="min-width:182px">Removal reason / Work scope</th><th style="width:62px">Unit price</th><th style="width:28px"></th></tr></thead><tbody id="itemBody"></tbody></table></div>
         <button class="btn ghost sm addrow" id="addRow">+ Add line</button>
         <button class="btn ghost sm addrow" id="copyVal" title="Copy the first unit price into every row">↓ Same price for all</button>
         <button class="btn ghost sm addrow" id="fillBtn" title="Fill manufacturer, origin and handling airport">✨ Smart fill (manufacturer &amp; airport)</button>
